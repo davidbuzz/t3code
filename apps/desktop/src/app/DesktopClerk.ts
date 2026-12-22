@@ -9,6 +9,7 @@ import * as Path from "effect/Path";
 import * as Ref from "effect/Ref";
 import * as Schema from "effect/Schema";
 import * as Scope from "effect/Scope";
+import * as Electron from "electron";
 import { msg } from "gt-i18n";
 
 import { codexAuthDeliveryUrl, readCodexAuthHandoff } from "@t3tools/shared/codexAuthHandoff";
@@ -107,16 +108,30 @@ const decodeLaunchInstanceMetadata = Schema.decodeUnknownOption(
   }),
 );
 
-function createDesktopClerkBridge(tokenDirectory: string, isDevelopment: boolean) {
-  return createClerkBridge({
-    storage: storage({ path: tokenDirectory }),
-    manageSingleInstanceLock: false,
-    passkeys: true,
-    renderer: {
-      scheme: ElectronProtocol.getDesktopScheme(isDevelopment),
-      host: ElectronProtocol.DESKTOP_HOST,
-    },
-  });
+function createDesktopClerkBridge(
+  tokenDirectory: string,
+  isDevelopment: boolean,
+  claimsScheme: boolean,
+) {
+  const create = () =>
+    createClerkBridge({
+      storage: storage({ path: tokenDirectory }),
+      manageSingleInstanceLock: false,
+      passkeys: true,
+      renderer: {
+        scheme: ElectronProtocol.getDesktopScheme(isDevelopment),
+        host: ElectronProtocol.DESKTOP_HOST,
+      },
+    });
+  if (claimsScheme) return create();
+  // The bridge has no option for this: it always makes the app the scheme's default handler.
+  const claim = Electron.app.setAsDefaultProtocolClient;
+  Electron.app.setAsDefaultProtocolClient = () => false;
+  try {
+    return create();
+  } finally {
+    Electron.app.setAsDefaultProtocolClient = claim;
+  }
 }
 
 // Matches devSupervisedLaunchFlag in apps/desktop/scripts/dev-electron.mjs.
@@ -185,6 +200,8 @@ export const make = Effect.gen(function* () {
         createDesktopClerkBridge(
           path.resolve(environment.stateDir, "clerk"),
           environment.isDevelopment,
+          // The release beside a Fork build keeps the links.
+          stageLabel !== "Fork",
         ),
       catch: (cause) =>
         new DesktopClerkBridgeInitializationError({

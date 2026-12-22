@@ -39,6 +39,7 @@ const makeEnvironment = (path: Path.Path, overrides: Record<string, unknown> = {
     isPackaged: true,
     isDevelopment: false,
     displayName: "T3 Code (Alpha)",
+    branding: { baseName: "T3 Code", stageLabel: "Alpha", displayName: "T3 Code (Alpha)" },
     linuxDesktopEntryName: "com.t3tools.T3Code.desktop",
     linuxApplicationsDir: "/home/alice/.local/share/applications",
     desktopLauncherPath: Option.none(),
@@ -253,6 +254,13 @@ describe("DesktopLinuxUrlHandler", () => {
             args: ["default", "com.t3tools.T3Code.desktop", "x-scheme-handler/t3code"],
           },
         ]);
+        const fork = emptyRecording();
+        yield* runRegister(fork, { environment: { branding: { stageLabel: "Fork" } } });
+        assert.deepEqual(
+          fork.commands.map(({ command }) => command),
+          ["update-desktop-database"],
+        );
+        assert.notInclude(fork.files[0]?.content, "MimeType");
       });
     },
   );
