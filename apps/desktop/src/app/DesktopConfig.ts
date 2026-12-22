@@ -43,7 +43,9 @@ export const DesktopConfig = Config.all({
   xdgDataHome: xdgBaseDirectory("XDG_DATA_HOME"),
   t3Home: trimmedString("T3CODE_HOME"),
   devServerUrl: Config.URL("VITE_DEV_SERVER_URL").pipe(Config.option),
-  /** Development only: its own profile, so side-by-side dev windows don't share one or its lock. */
+  /** "Fork" names a personal build that runs beside a release; other values are ignored. */
+  stageLabel: trimmedString("T3CODE_DESKTOP_STAGE_LABEL"),
+  /** Development and Fork only: its own profile, so side-by-side windows don't share one or its lock. */
   userDataDirectoryOverride: trimmedString("T3CODE_DESKTOP_USER_DATA_DIR"),
   appUserModelIdOverride: trimmedString("T3CODE_DESKTOP_APP_USER_MODEL_ID"),
   devRemoteT3ServerEntryPath: trimmedString("T3CODE_DEV_REMOTE_T3_SERVER_ENTRY_PATH"),

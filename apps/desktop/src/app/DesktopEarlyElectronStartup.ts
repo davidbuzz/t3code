@@ -26,12 +26,20 @@ type EarlyLinuxElectronOptionsInput = EarlyDesktopSettingsInput;
 
 export interface EarlyLinuxElectronOptions {
   readonly isDevelopment: boolean;
+  readonly isFork: boolean;
   readonly linuxDesktopEntryName: string;
   readonly passwordStore: LinuxPasswordStoreSwitch | null;
 }
 
-export const resolveLinuxDesktopEntryName = (isDevelopment: boolean): string =>
-  isDevelopment ? "com.t3tools.T3Code.Development.desktop" : "com.t3tools.T3Code.desktop";
+export const isForkStageLabel = (stageLabel: string | undefined): boolean =>
+  stageLabel?.trim() === "Fork";
+
+export const resolveLinuxDesktopEntryName = (isDevelopment: boolean, isFork = false): string =>
+  isFork
+    ? "com.t3tools.T3Code.Fork.desktop"
+    : isDevelopment
+      ? "com.t3tools.T3Code.Development.desktop"
+      : "com.t3tools.T3Code.desktop";
 
 const trimNonEmpty = (value: string | undefined): string | null => {
   const trimmed = value?.trim();
@@ -160,9 +168,11 @@ export function resolveEarlyLinuxElectronOptions(
 ): EarlyLinuxElectronOptions {
   const preference = resolveEarlyLinuxPasswordStorePreference(input);
   const isDevelopment = isDevelopmentEnvironment(input.env);
+  const isFork = isForkStageLabel(input.env.T3CODE_DESKTOP_STAGE_LABEL);
   return {
     isDevelopment,
-    linuxDesktopEntryName: resolveLinuxDesktopEntryName(isDevelopment),
+    isFork,
+    linuxDesktopEntryName: resolveLinuxDesktopEntryName(isDevelopment, isFork),
     passwordStore: resolveLinuxPasswordStoreSwitch({
       preference,
       env: input.env,
