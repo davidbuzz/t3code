@@ -1214,7 +1214,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
                 className="flex flex-wrap items-center justify-between gap-1.5 border-b border-border/70 bg-background/60 px-2.5 py-1.5"
                 onMouseDown={(e) => e.stopPropagation()}
               >
-                <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1">
+                <div className="flex min-w-0 flex-1 basis-40 flex-wrap items-center gap-1">
                   {selectedTeamEntries.map((item, index) => {
                     const isTurns = multiModelMode === "turns";
                     const isDriver = isTurns && index === 0;
