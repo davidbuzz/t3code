@@ -109,6 +109,7 @@ import type { ServerProvider } from "@t3tools/contracts/server";
 import { resolveIdleCompaction } from "@t3tools/contracts/settings";
 import { feedbackBannerItem } from "./chat/ComposerFeedback";
 import { freshSessionBannerItem } from "./chat/ComposerFreshSession";
+import { peerChatBannerItem } from "./chat/ComposerPeerChat";
 import { heldComposerSendBannerItem } from "./chat/ComposerHeldSendBanner";
 import { armFreshSession, disarmFreshSession, useFreshSessionArmed } from "./chat/freshSessionArms";
 import {
@@ -633,6 +634,8 @@ function createPromptHistoryReader(input: {
 
 const selectShellWorktreePath = (shell: EnvironmentThreadShell | null) =>
   shell?.worktreePath ?? null;
+
+const selectShellTitle = (shell: EnvironmentThreadShell | null) => shell?.title ?? null;
 
 export default function ChatView(props: ChatViewProps) {
   const gt = useGT();
@@ -1165,6 +1168,12 @@ export default function ChatView(props: ChatViewProps) {
   const canResume =
     serverProjection !== null &&
     canResumeThread(serverProjection, resumableRunId, hasHeldQueuedRuns);
+  const teamRoomThreadRef =
+    activeThread?.lineage.relationshipToParent === "peer" &&
+    activeThread.lineage.parentThreadId !== null
+      ? scopeThreadRef(activeThread.environmentId, activeThread.lineage.parentThreadId)
+      : null;
+  const teamRoomTitle = useQuietThreadShellSelector(teamRoomThreadRef, selectShellTitle);
   // Workflow threads open with a script; their replacement plan lives on the parent's coordinator row.
   const workflowOpeningParentId =
     serverProjection === null
@@ -3315,8 +3324,11 @@ export default function ChatView(props: ChatViewProps) {
           ),
         ]
       : [];
+    const peerChatItems =
+      teamRoomThreadRef === null ? [] : [peerChatBannerItem(teamRoomTitle ?? null, messages)];
     if (!localCheckoutBranchMismatch || !showBranchMismatchBanner || !activeBranchMismatchKey) {
       return [
+        ...peerChatItems,
         ...feedbackBannerItems,
         ...fallbackItems,
         ...limitRecoveryItems,
@@ -3330,6 +3342,7 @@ export default function ChatView(props: ChatViewProps) {
       ];
     }
     return [
+      ...peerChatItems,
       ...feedbackBannerItems,
       ...fallbackItems,
       ...limitRecoveryItems,

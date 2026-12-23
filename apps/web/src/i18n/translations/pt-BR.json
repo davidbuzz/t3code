@@ -4530,6 +4530,13 @@
   "0ed645b93e33d0b7": "Rápido",
   "12cf096dc7f93d43": "Padrão",
   "1ed68d1bf9db2d7a": "Nenhum nível de esforço",
+  "33ad5f10789c7520": "Este é um chat privado com apenas UM membro da equipe",
+  "abf0bb964b32958e": "Clique no título da equipe na lista de threads à esquerda para voltar ao chat da equipe.",
+  "39317be5825b620a": [
+    "Clique em ",
+    ["roomTitle"],
+    " na lista de threads à esquerda para voltar ao chat da equipe."
+  ],
   "c4a614427d045f96": "Cancelar",
   "b4707ca271ed6492": "Recusar",
   "bf587ec07350b1ba": "Sempre permitir nesta sessão",

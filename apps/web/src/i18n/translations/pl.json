@@ -5086,6 +5086,13 @@
   "0ed645b93e33d0b7": "Szybki",
   "12cf096dc7f93d43": "Standardowy",
   "1ed68d1bf9db2d7a": "Brak poziomów wysiłku",
+  "33ad5f10789c7520": "To prywatny czat tylko z JEDNYM członkiem zespołu",
+  "abf0bb964b32958e": "Kliknij tytuł zespołu na liście wątków po lewej, aby wrócić do czatu zespołu.",
+  "39317be5825b620a": [
+    "Kliknij „",
+    ["roomTitle"],
+    "” na liście wątków po lewej, aby wrócić do czatu zespołu."
+  ],
   "c4a614427d045f96": "Anuluj",
   "b4707ca271ed6492": "Odrzuć",
   "bf587ec07350b1ba": "Zawsze zezwalaj w tej sesji",

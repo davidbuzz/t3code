@@ -4736,6 +4736,13 @@
   "0ed645b93e33d0b7": "Schnell",
   "12cf096dc7f93d43": "Standard",
   "1ed68d1bf9db2d7a": "Keine Aufwandsstufen",
+  "33ad5f10789c7520": "Dies ist ein privater Chat mit nur EINEM Mitglied des Teams",
+  "abf0bb964b32958e": "Klicke links in der Thread-Liste auf den Titel des Teams, um zum Team-Chat zurückzukehren.",
+  "39317be5825b620a": [
+    "Klicke links in der Thread-Liste auf ",
+    ["roomTitle"],
+    ", um zum Team-Chat zurückzukehren."
+  ],
   "c4a614427d045f96": "Abbrechen",
   "b4707ca271ed6492": "Ablehnen",
   "bf587ec07350b1ba": "In dieser Sitzung immer erlauben",

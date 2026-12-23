@@ -4072,6 +4072,13 @@
   "0ed645b93e33d0b7": "Fast",
   "12cf096dc7f93d43": "Standard",
   "1ed68d1bf9db2d7a": "No effort levels",
+  "33ad5f10789c7520": "This is a private chat with only ONE of the team",
+  "abf0bb964b32958e": "Click the team's title in the thread list on the left to return to the team chat.",
+  "39317be5825b620a": [
+    "Click ",
+    ["roomTitle"],
+    " in the thread list on the left to return to the team chat."
+  ],
   "c4a614427d045f96": "Cancel",
   "b4707ca271ed6492": "Decline",
   "bf587ec07350b1ba": "Always allow this session",
