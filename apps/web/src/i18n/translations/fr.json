@@ -4597,6 +4597,13 @@
   "0ed645b93e33d0b7": "Rapide",
   "12cf096dc7f93d43": "Standard",
   "1ed68d1bf9db2d7a": "Aucun niveau d’effort",
+  "33ad5f10789c7520": "Ceci est une discussion privée avec UN SEUL membre de l'équipe",
+  "abf0bb964b32958e": "Cliquez sur le titre de l'équipe dans la liste des fils à gauche pour revenir à la discussion d'équipe.",
+  "39317be5825b620a": [
+    "Cliquez sur ",
+    ["roomTitle"],
+    " dans la liste des fils à gauche pour revenir à la discussion d'équipe."
+  ],
   "c4a614427d045f96": "Annuler",
   "b4707ca271ed6492": "Refuser",
   "bf587ec07350b1ba": "Toujours autoriser pour cette session",
