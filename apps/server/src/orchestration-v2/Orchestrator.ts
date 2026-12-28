@@ -57,6 +57,7 @@ import {
   type OrchestrationV2StoredEvent,
   type OrchestrationV2Subagent,
   type OrchestrationV2ThreadProjection,
+  type OrchestrationV2TeamMode,
   type OrchestrationV2TurnItem,
   isListedThreadLineage,
   sameThreadGroup,
@@ -311,6 +312,8 @@ import {
   ThreadForkServiceV2,
 } from "./ThreadForkService.ts";
 import { canShareGroup, newGroupFor } from "./threadGroups.ts";
+import { PeerCreation, PeerBinding } from "./PeerRoomDispatch.ts";
+import { normalizeTeamMembers, teamKey, isPeerRoom } from "./teamCollaborationContext.ts";
 import { planThreadDeletion } from "./ThreadDeletion.ts";
 import type * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
 import * as ServerSettings from "../serverSettings.ts";
@@ -895,6 +898,34 @@ export function threadHasUnfinishedWork(records: {
   );
 }
 
+function teamFields(
+  selection: ModelSelection,
+  members: readonly ModelSelection[] | undefined,
+  teamMode?: OrchestrationV2TeamMode,
+  teamMaxTurns?: number,
+) {
+  const teamMembers = normalizeTeamMembers(members);
+  const modelSelection = teamMembers[0] ?? selection;
+  return {
+    modelSelection,
+    providerInstanceId: modelSelection.instanceId,
+    ...(teamMembers.length
+      ? {
+          teamMembers,
+          ...(teamMode !== undefined ? { teamMode } : {}),
+          ...(teamMode === "turns" && teamMaxTurns !== undefined ? { teamMaxTurns } : {}),
+        }
+      : {}),
+  };
+}
+
+function withTeamSelection(
+  thread: OrchestrationV2AppThread,
+  modelSelection: ModelSelection,
+): OrchestrationV2AppThread {
+  return { ...thread, providerInstanceId: modelSelection.instanceId, modelSelection };
+}
+
 function commandThreadId(command: OrchestrationV2ServerCommand): ThreadId {
   switch (command.type) {
     case "thread.create":
@@ -919,6 +950,7 @@ function commandThreadId(command: OrchestrationV2ServerCommand): ThreadId {
     case "thread.tag.set":
     case "thread.group.set":
     case "thread.tool-overrides.set":
+    case "thread.team.set":
     case "thread.visit":
     case "thread.mark-unread":
     case "thread.metadata.update":
@@ -4106,9 +4138,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
                   providerInstanceId: queuedRun.providerInstanceId,
                   occurredAt: now,
                   payload: {
-                    ...thread,
-                    providerInstanceId: queuedRun.providerInstanceId,
-                    modelSelection: queuedRun.modelSelection,
+                    ...withTeamSelection(thread, queuedRun.modelSelection),
                     updatedAt: now,
                   },
                 },
@@ -5282,13 +5312,17 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       projectId: command.projectId,
       title: command.title,
       ...(command.titleRenamed === true ? { titleRenamed: true } : {}),
-      providerInstanceId: command.modelSelection.instanceId,
-      modelSelection: command.modelSelection,
       runtimeMode: command.runtimeMode,
       interactionMode: command.interactionMode,
       branch: command.branch,
       worktreePath: command.worktreePath,
       ...(command.toolOverrides === undefined ? {} : { toolOverrides: command.toolOverrides }),
+      ...teamFields(
+        command.modelSelection,
+        command.teamMembers,
+        command.teamMode,
+        command.teamMaxTurns,
+      ),
       ...(group === undefined ? {} : { group }),
       activeProviderThreadId: null,
       pullRequests:
@@ -5312,7 +5346,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
           ? {}
           : { launchedFrom: command.launchedFrom }),
       ...(command.workflowRun === undefined ? {} : { workflowRun: command.workflowRun }),
-      lineage: {
+      lineage: (yield* PeerCreation) ?? {
         parentThreadId: null,
         relationshipToParent: null,
         rootThreadId: command.threadId,
@@ -5724,6 +5758,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
           | "thread.tag.set"
           | "thread.group.set"
           | "thread.tool-overrides.set"
+          | "thread.team.set"
           | "thread.active.reorder"
           | "thread.mark-unread"
           | "thread.metadata.update"
@@ -6200,32 +6235,32 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
     const toolOverridesChanged =
       command.type === "thread.tool-overrides.set" &&
       !threadToolOverridesEqual(command.toolOverrides, thread.toolOverrides);
+    const targetSelection =
+      command.type === "thread.model-selection.set" || command.type === "provider.switch"
+        ? command.modelSelection
+        : command.type === "thread.team.set" && command.teamMembers.length === 1
+          ? command.teamMembers[0]
+          : undefined;
     const needsProviderState =
       toolOverridesChanged ||
       command.type === "thread.runtime-mode.set" ||
-      command.type === "thread.model-selection.set" ||
-      command.type === "provider.switch" ||
+      targetSelection !== undefined ||
       command.type === "thread.archive" ||
       command.type === "thread.settle" ||
       workspaceSessionsDetach;
     const providerContext = needsProviderState
       ? yield* projectionStore
-          .getThreadProviderContext(
-            command.threadId,
-            command.type === "thread.model-selection.set" || command.type === "provider.switch"
-              ? command.modelSelection.instanceId
-              : undefined,
-          )
+          .getThreadProviderContext(command.threadId, targetSelection?.instanceId)
           .pipe(mapDispatchError(command))
       : null;
     let providerSwitchPlan = null;
-    if (command.type === "thread.model-selection.set" || command.type === "provider.switch") {
-      yield* providerAdapters.get(command.modelSelection.instanceId).pipe(
+    if (targetSelection) {
+      yield* providerAdapters.get(targetSelection.instanceId).pipe(
         Effect.mapError(
           (cause) =>
             new OrchestratorProviderAdapterError({
               commandId: command.commandId,
-              providerInstanceId: command.modelSelection.instanceId,
+              providerInstanceId: targetSelection.instanceId,
               cause,
             }),
         ),
@@ -6233,7 +6268,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       const plan = yield* providerSwitchService
         .plan({
           projection: providerContext!,
-          targetModelSelection: command.modelSelection,
+          targetModelSelection: targetSelection,
         })
         .pipe(mapDispatchError(command));
       if (plan.instanceChanged || plan.releaseProviderSessionIds.length > 0) {
@@ -6328,7 +6363,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
     }
 
     const now = yield* DateTime.now;
-    if (toolOverridesChanged) {
+    if (toolOverridesChanged || command.type === "thread.team.set") {
       const projection = yield* loadProjectionForCommand(
         command,
         ["runs", "runtimeRequests"],
@@ -6339,7 +6374,10 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         return yield* new OrchestratorDispatchError({
           commandId: command.commandId,
           commandType: command.type,
-          cause: "Tools can change once the thread's current work finishes.",
+          cause:
+            command.type === "thread.team.set"
+              ? "Team membership can change once the thread’s current work finishes."
+              : "Tools can change once the thread's current work finishes.",
         });
       }
     }
@@ -6487,6 +6525,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       }
       markUnreadVisitedAt = DateTime.subtract(latestResultAt, { milliseconds: 1 });
     }
+    const binding = yield* PeerBinding;
     const updatedThread: OrchestrationV2AppThread = (() => {
       switch (command.type) {
         case "thread.archive":
@@ -6617,6 +6656,36 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         }
         case "thread.tool-overrides.set":
           return { ...thread, toolOverrides: command.toolOverrides };
+        case "thread.team.set": {
+          const {
+            teamMembers: _members,
+            teamMode: _teamMode,
+            teamMaxTurns: _teamMaxTurns,
+            ...rest
+          } = thread;
+          // Roster edits leave the solo provider binding intact. A singleton explicitly
+          // selects the survivor, whereas Clear returns to the original solo model.
+          const members = normalizeTeamMembers(command.teamMembers);
+          const nextMode = command.teamMode ?? thread.teamMode;
+          const nextMaxTurns = command.teamMaxTurns ?? thread.teamMaxTurns;
+          const prevResolvedMode = thread.teamMode ?? "team";
+          const nextResolvedMode = nextMode ?? "team";
+          const modeChanged = prevResolvedMode !== nextResolvedMode;
+          return {
+            ...(targetSelection ? withTeamSelection(rest, targetSelection) : rest),
+            ...(modeChanged && rest.teamPeers ? { teamPeers: [] } : {}),
+            ...(members.length
+              ? {
+                  teamMembers: members,
+                  ...(nextMode !== undefined ? { teamMode: nextMode } : {}),
+                  ...(nextResolvedMode === "turns" && nextMaxTurns !== undefined
+                    ? { teamMaxTurns: nextMaxTurns }
+                    : {}),
+                }
+              : {}),
+            updatedAt: now,
+          };
+        }
         case "thread.group.set":
           return groupSnoozedUntil === null
             ? { ...thread, group: command.group }
@@ -6659,6 +6728,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
             ...thread,
             projectId: command.projectId,
             worktreePath: command.worktreePath,
+            ...(workspaceChanged && thread.teamPeers ? { teamPeers: [] } : {}),
             ...(workspaceChanged ? { branch: null, branchPullRequest: null, updatedAt: now } : {}),
           };
         case "thread.metadata.update": {
@@ -6681,6 +6751,21 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
                   };
           return {
             ...thread,
+            ...((workspaceChanged ||
+              (command.branch !== undefined && command.branch !== thread.branch)) &&
+            thread.teamPeers
+              ? { teamPeers: [] }
+              : {}),
+            ...(binding
+              ? {
+                  teamPeers: [
+                    ...(thread.teamPeers ?? []).filter(
+                      (peer) => teamKey(peer.modelSelection) !== teamKey(binding.modelSelection),
+                    ),
+                    binding,
+                  ],
+                }
+              : {}),
             ...(command.title === undefined ? {} : { title: command.title, titleRenamed: true }),
             ...(command.limitRecovery === undefined ? {} : { limitRecovery }),
             ...(command.limitRecovery !== undefined &&
@@ -7087,9 +7172,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         case "thread.model-selection.set":
         case "provider.switch":
           return {
-            ...thread,
-            providerInstanceId: command.modelSelection.instanceId,
-            modelSelection: command.modelSelection,
+            ...withTeamSelection(thread, command.modelSelection),
             updatedAt: now,
           };
       }
@@ -7162,6 +7245,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
           return "thread.tags-updated" as const;
         // Like a tag, a group is organization and not activity. Older clients decode this event.
         case "thread.group.set":
+        case "thread.team.set":
           return "thread.tags-updated" as const;
         case "thread.tool-overrides.set":
           return "thread.tool-overrides-updated" as const;
@@ -8497,9 +8581,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
           providerInstanceId: input.modelSelection.instanceId,
           occurredAt: now,
           payload: {
-            ...input.projection.thread,
-            providerInstanceId: input.modelSelection.instanceId,
-            modelSelection: input.modelSelection,
+            ...withTeamSelection(input.projection.thread, input.modelSelection),
             updatedAt: now,
           },
         });
@@ -8847,9 +8929,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         providerInstanceId: input.modelSelection.instanceId,
         occurredAt: now,
         payload: {
-          ...input.projection.thread,
-          providerInstanceId: input.modelSelection.instanceId,
-          modelSelection: input.modelSelection,
+          ...withTeamSelection(input.projection.thread, input.modelSelection),
           updatedAt: now,
         },
       });
@@ -10612,9 +10692,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         providerInstanceId: modelSelection.instanceId,
         occurredAt: now,
         payload: {
-          ...projection.thread,
-          providerInstanceId: modelSelection.instanceId,
-          modelSelection,
+          ...withTeamSelection(projection.thread, modelSelection),
           updatedAt: now,
         },
       });
@@ -17427,6 +17505,21 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         occurredAt: now,
         payload: { ...run, status: "interrupted", completedAt: now },
       });
+      if (
+        isPeerRoom(projection.thread) ||
+        projection.thread.teamPeers?.length ||
+        turnItems.some((i) => i.type === "assistant_message" && i.teamPeer && i.runId === run.id)
+      ) {
+        yield* Ref.update(effects, (previous) => [
+          ...previous,
+          {
+            id: `effect:${command.commandId}:team-room.interrupt:${run.id}`,
+            commandId: command.commandId,
+            threadId: command.threadId,
+            request: { type: "team-room.interrupt" as const, runId: run.id },
+          },
+        ]);
+      }
       let supersededTurn = providerTurns.findLast((candidate) => candidate.status === "running");
       if (supersededTurn === undefined && attempt.reason === "steering_restart") {
         // Steering can leave children alive. After a provider switch only attempts are chronological.
@@ -20073,6 +20166,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       case "thread.tag.set":
       case "thread.group.set":
       case "thread.tool-overrides.set":
+      case "thread.team.set":
       case "thread.mark-unread":
       case "thread.pull-request.link":
       case "thread.pull-request.unlink":
