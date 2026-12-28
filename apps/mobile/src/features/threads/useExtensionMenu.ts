@@ -1,6 +1,6 @@
 import { useGT } from "gt-react-native";
 import { useAtomValue } from "@effect/atom-react";
-import type { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts";
+import type { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import type { AppBarMenu } from "../../components/ui/AppBar.types";
 import { useEnvironments } from "../../state/environments";
 import { extensionEnvironment } from "../../state/extensions";

@@ -58,6 +58,7 @@ describe("tailClaudeTaskOutput", () => {
         const chunks: Array<string> = [];
         const tail = yield* tailClaudeTaskOutput({
           root,
+          fallbackRoots: Effect.succeed([]),
           sessionId: SESSION_ID,
           taskId: TASK_ID,
           stop,

@@ -5,8 +5,9 @@ import {
 } from "@t3tools/client-runtime/state/extensions";
 import { useState } from "react";
 import { useAtomValue } from "@effect/atom-react";
-import { Atom } from "effect/reactivity";
-import type { EnvironmentId, ExtensionInfo, ExtensionInvokeInput } from "@t3tools/contracts";
+import * as Atom from "effect/reactivity/Atom";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { ExtensionInfo, ExtensionInvokeInput } from "@t3tools/contracts/extensions";
 import { appAtomRegistry } from "../rpc/atomRegistry";
 import { extensionEnvironment } from "../state/extensions";
 import { useAtomCommand } from "../state/use-atom-command";

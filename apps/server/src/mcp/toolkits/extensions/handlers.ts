@@ -2,7 +2,8 @@ import * as Effect from "effect/Effect";
 import * as ExtensionService from "../../../extensions/ExtensionService.ts";
 import * as McpToolAccess from "../../McpToolAccess.ts";
 import * as McpInvocationContext from "../../McpInvocationContext.ts";
-import { type ExtensionError, OrchestratorMcpFailure } from "@t3tools/contracts";
+import type { ExtensionError } from "@t3tools/contracts/extensions";
+import { OrchestratorMcpFailure } from "@t3tools/contracts/orchestratorMcp";
 import { ExtensionsToolkit } from "./tools.ts";
 
 const extensionFailure = (error: ExtensionError) =>

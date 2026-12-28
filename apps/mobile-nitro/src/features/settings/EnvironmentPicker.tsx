@@ -21,7 +21,6 @@ import { preferencesAtom } from "../../state/preferences.ts";
 import { appAtomRegistry } from "../../state/registry.ts";
 import { environmentProjects } from "../../state/threads.ts";
 import { NavigationBar, type NavigationFilter } from "../../ui/NavigationBar.tsx";
-import { toggleSettingsEnvironment } from "./scopedServerSettings.ts";
 
 export interface SettingsTarget {
   readonly environmentId: EnvironmentId;

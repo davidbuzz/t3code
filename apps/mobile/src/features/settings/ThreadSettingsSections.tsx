@@ -14,7 +14,6 @@ import type { ComponentProps } from "react";
 import { Platform, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { DEFAULT_SERVER_SETTINGS } from "@t3tools/contracts/settings";
 import {
   scopeSettingsPatch,
   supportsSharedSettingsSync,

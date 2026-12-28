@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { View } from "react-native";
 import { ThemedSwitch } from "../../../components/ui/ThemedSwitch";
-import type { ExtensionInfo } from "@t3tools/contracts";
+import type { ExtensionInfo } from "@t3tools/contracts/extensions";
 import { AppText as Text, AppTextInput as TextInput } from "../../../components/ui/AppText";
 
 type Setting = NonNullable<ExtensionInfo["manifest"]["settings"]>[string];

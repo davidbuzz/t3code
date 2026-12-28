@@ -109,7 +109,8 @@ export const fetchFork = Effect.fn("cloud.fork_build.fetch")(function* (input: {
   // commit is the same version everywhere.
   const version = `${manifest.version.replace(/[-+].*$/, "")}-fork.${committedAt}+${commit.slice(0, 12)}`;
 
-  const desktopOutputDir = platform === "linux" ? path.join(checkout, "release-desktop") : undefined;
+  const desktopOutputDir =
+    platform === "linux" ? path.join(checkout, "release-desktop") : undefined;
 
   const archive = Effect.gen(function* () {
     const outputDir = path.join(checkout, "release-cli");

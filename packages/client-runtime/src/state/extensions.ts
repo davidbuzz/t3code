@@ -1,6 +1,9 @@
 import { mSource, msg, type M } from "gt-i18n";
-import { WS_METHODS, type ExtensionInfo } from "@t3tools/contracts";
-import { Atom, AsyncResult } from "effect/reactivity";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { ExtensionInfo } from "@t3tools/contracts/extensions";
+import { WS_METHODS } from "@t3tools/contracts/rpc";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
+import * as Atom from "effect/reactivity/Atom";
 import type { EnvironmentRegistry } from "../connection/registry.ts";
 import {
   createEnvironmentRpcCommand,
@@ -16,7 +19,7 @@ export function createExtensionEnvironmentAtoms<R, E>(
     tag: WS_METHODS.extensionsSubscribe,
   });
   const catalog = Atom.family((idsKey: string) => {
-    const ids = JSON.parse(idsKey) as readonly import("@t3tools/contracts").EnvironmentId[];
+    const ids = JSON.parse(idsKey) as readonly EnvironmentId[];
     return Atom.make((get) =>
       ids.flatMap((environmentId) =>
         AsyncResult.getOrElse(get(state({ environmentId, input: {} })), () => []).map((entry) => ({

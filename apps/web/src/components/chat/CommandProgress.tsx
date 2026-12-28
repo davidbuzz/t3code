@@ -13,7 +13,7 @@ import {
 import type { EnvironmentId, ThreadId, TurnItemId } from "@t3tools/contracts/baseSchemas";
 import type { OrchestrationV2CommandProgress } from "@t3tools/contracts/orchestrationV2";
 import { useAtomValue } from "@effect/atom-react";
-import { Atom } from "effect/reactivity";
+import * as Atom from "effect/reactivity/Atom";
 import { useGT, useLocale, useMessages } from "gt-react";
 
 import { tickTextContent } from "~/lib/tickTextContent";

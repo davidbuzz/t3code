@@ -3,7 +3,8 @@ import { useState } from "react";
 import { useAtomValue } from "@effect/atom-react";
 import { View } from "react-native";
 import { useNavigation } from "@react-navigation/native";
-import type { EnvironmentId, ExtensionInfo } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { ExtensionInfo } from "@t3tools/contracts/extensions";
 import {
   extensionCommandValue,
   extensionFailureMessage,

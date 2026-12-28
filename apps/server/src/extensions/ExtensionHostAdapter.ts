@@ -1,12 +1,10 @@
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as ProcessRunner from "../processRunner.ts";
 import * as Duration from "effect/Duration";
-import {
-  ExtensionError,
-  OrchestrationV2Command,
-  ServerSettingsPatch,
-  ThreadId,
-} from "@t3tools/contracts";
+import { ThreadId } from "@t3tools/contracts/baseSchemas";
+import { ExtensionError } from "@t3tools/contracts/extensions";
+import { OrchestrationV2Command } from "@t3tools/contracts/orchestrationV2";
+import { ServerSettingsPatch } from "@t3tools/contracts/settings";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -20,7 +18,7 @@ import * as DocumentText from "../provider/DocumentText.ts";
 import * as ThreadLaunchService from "../orchestration-v2/ThreadLaunchService.ts";
 import * as ManagedNodeRuntime from "./ManagedNodeRuntime.ts";
 import * as Path from "effect/Path";
-import { HttpClient } from "effect/http";
+import * as HttpClient from "effect/http/HttpClient";
 import * as FileSystem from "effect/FileSystem";
 import { extensionHostEntry } from "./hostEntry.ts";
 import type { ExtensionHostLaunch } from "./ExtensionProcess.ts";

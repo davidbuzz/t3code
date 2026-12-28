@@ -1,4 +1,4 @@
-import type { ExtensionInfo } from "@t3tools/contracts";
+import type { ExtensionInfo } from "@t3tools/contracts/extensions";
 import {
   currentExtensionPanelEntry,
   findExtensionSettingsPage,

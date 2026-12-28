@@ -151,7 +151,8 @@ function useRunScopedPlan() {
 
 export function useUpdateScopedSettings() {
   const m = useMessages();
-  const { scope, environments, deviceOnly, targets, target, singleEnvironment } = useSettingsScope();
+  const { scope, environments, deviceOnly, targets, target, singleEnvironment } =
+    useSettingsScope();
   const run = useRunScopedPlan();
   /**
    * `onFailed` runs when any target rejects or drops the patch, so a draft can fall back. `source`

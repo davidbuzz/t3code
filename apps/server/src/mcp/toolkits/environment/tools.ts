@@ -12,7 +12,10 @@ import {
   ServerSettings,
   ServerSettingsPatch,
 } from "@t3tools/contracts/settings";
-import { isSyncedServerSettingKey, SYNCED_SERVER_SETTING_KEYS } from "@t3tools/contracts/settingsSync";
+import {
+  isSyncedServerSettingKey,
+  SYNCED_SERVER_SETTING_KEYS,
+} from "@t3tools/contracts/settingsSync";
 import * as Schema from "effect/Schema";
 import * as Tool from "effect/ai/Tool";
 import * as Toolkit from "effect/ai/Toolkit";

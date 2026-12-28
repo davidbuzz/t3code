@@ -4,11 +4,14 @@ import {
   ExtensionInvokeInput,
   ExtensionManageInput,
   ExtensionSettingsInput,
+} from "@t3tools/contracts/extensions";
+import {
   OrchestratorMcpFailure,
   OrchestratorMcpEnvironmentTarget,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/orchestratorMcp";
 import * as Schema from "effect/Schema";
-import { Tool, Toolkit } from "effect/ai";
+import * as Tool from "effect/ai/Tool";
+import * as Toolkit from "effect/ai/Toolkit";
 import * as ExtensionService from "../../../extensions/ExtensionService.ts";
 import * as McpInvocationContext from "../../McpInvocationContext.ts";
 import * as ThreadManagementService from "../../../orchestration-v2/ThreadManagementService.ts";

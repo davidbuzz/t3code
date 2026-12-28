@@ -6,7 +6,7 @@ import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
 import * as Queue from "effect/Queue";
 import * as HostProcess from "@t3tools/shared/HostProcess";
-import type { ExtensionInfo } from "@t3tools/contracts";
+import type { ExtensionInfo } from "@t3tools/contracts/extensions";
 import * as Stream from "effect/Stream";
 import {
   EXTENSION_DEVELOPMENT_SKILL,

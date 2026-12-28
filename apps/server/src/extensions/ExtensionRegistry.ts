@@ -9,7 +9,7 @@ import {
   ExtensionManifest,
   type ExtensionInfo,
   type ExtensionInvokeInput,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/extensions";
 import {
   ExtensionProcess,
   ExtensionRequestTimeoutError,

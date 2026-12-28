@@ -9,7 +9,7 @@ import { filesystemEnvironment } from "../../state/filesystem";
 import { useEnvironmentQuery } from "../../state/query";
 import { useId, useState } from "react";
 import { useAtomValue } from "@effect/atom-react";
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { getAddProjectInitialQuery } from "@t3tools/client-runtime/operations/projects";
 import {
   extensionCommandValue,

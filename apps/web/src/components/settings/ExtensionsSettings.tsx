@@ -1,6 +1,6 @@
 import { T, useGT } from "gt-react";
 import { useState } from "react";
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { PlusIcon, PuzzleIcon } from "lucide-react";
 import { useAtomValue } from "@effect/atom-react";
 import { useEnvironment } from "../../state/environments";

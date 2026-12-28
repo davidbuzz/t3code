@@ -1,14 +1,12 @@
 import * as Schema from "effect/Schema";
 import {
-  ProjectSnapshot,
   OrchestrationV2ThreadShellSnapshot,
   OrchestrationV2ThreadProjection,
   OrchestrationV2Command,
   OrchestrationV2DispatchCommandResult,
-  ServerSettings,
-  ServerSettingsPatch,
-} from "@t3tools/contracts";
-
+} from "@t3tools/contracts/orchestrationV2";
+import { ProjectSnapshot } from "@t3tools/contracts/project";
+import { ServerSettings, ServerSettingsPatch } from "@t3tools/contracts/settings";
 export const hostApiSchemas = {
   ProjectSnapshot,
   ThreadShellSnapshot: OrchestrationV2ThreadShellSnapshot,

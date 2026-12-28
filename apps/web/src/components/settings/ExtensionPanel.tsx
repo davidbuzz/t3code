@@ -1,7 +1,8 @@
 import { useMessages } from "gt-react";
 import { useEnvironmentQuery } from "../../state/query";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
-import type { EnvironmentId, ExtensionInfo } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { ExtensionInfo } from "@t3tools/contracts/extensions";
 import {
   extensionPanelDocument,
   extensionPanelRequest,

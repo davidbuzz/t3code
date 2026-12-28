@@ -8,7 +8,11 @@ import {
 } from "@t3tools/provider-core/server/extensionDevelopmentSkill";
 import * as Path from "effect/Path";
 import * as FileSystem from "effect/FileSystem";
-import { ExtensionError, type ExtensionInfo, type ExtensionInvokeInput } from "@t3tools/contracts";
+import {
+  ExtensionError,
+  type ExtensionInfo,
+  type ExtensionInvokeInput,
+} from "@t3tools/contracts/extensions";
 import * as Schema from "effect/Schema";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";

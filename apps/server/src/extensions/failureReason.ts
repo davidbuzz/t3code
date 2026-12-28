@@ -1,4 +1,4 @@
-import { ExtensionError } from "@t3tools/contracts";
+import { ExtensionError } from "@t3tools/contracts/extensions";
 import * as Schema from "effect/Schema";
 
 const isExtensionError = Schema.is(ExtensionError);

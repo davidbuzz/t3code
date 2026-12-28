@@ -4,7 +4,8 @@ import { useState } from "react";
 import { useAtomValue } from "@effect/atom-react";
 import type { StaticScreenProps } from "@react-navigation/native";
 import { View } from "react-native";
-import type { EnvironmentId, ExtensionInfo } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { ExtensionInfo } from "@t3tools/contracts/extensions";
 import {
   extensionCommandValue,
   extensionFailureMessage,

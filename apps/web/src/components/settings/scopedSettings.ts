@@ -1,11 +1,9 @@
 import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
 import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
+import { isManagedSettingPath, type ManagedPolicySummary } from "@t3tools/contracts/managedPolicy";
 import {
   ClientSettingsSchema,
   globalIdleCompaction,
-  isManagedSettingPath,
-  isSyncedServerSettingKey,
-  type ManagedPolicySummary,
   idleCompactionPatch,
   isNullableProjectSettingsOverride,
   PROJECT_SCOPED_SERVER_SETTING_KEYS,
@@ -15,6 +13,7 @@ import {
   type ProjectSettingsOverrides,
   type ServerSettingsPatch,
 } from "@t3tools/contracts/settings";
+import { isSyncedServerSettingKey } from "@t3tools/contracts/settingsSync";
 import type { T3ProjectFile } from "@t3tools/contracts/t3ProjectFile";
 import type { EnvironmentConnectionPhase } from "@t3tools/client-runtime/connection";
 import { isSettingsConfigPending } from "@t3tools/client-runtime/state/shared-settings";

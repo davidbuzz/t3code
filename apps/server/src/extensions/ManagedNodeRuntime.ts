@@ -5,10 +5,11 @@ import * as Path from "effect/Path";
 import * as Stream from "effect/Stream";
 import * as Semaphore from "effect/Semaphore";
 import * as Hex from "effect/encoding/Hex";
-import { HttpClient, HttpClientResponse } from "effect/http";
+import * as HttpClient from "effect/http/HttpClient";
+import * as HttpClientResponse from "effect/http/HttpClientResponse";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import { cliArchiveTarCommand } from "@t3tools/shared/cliRelease";
-import { ExtensionError } from "@t3tools/contracts";
+import { ExtensionError } from "@t3tools/contracts/extensions";
 import * as ProcessRunner from "../processRunner.ts";
 
 export const NODE_VERSION = "26.12.1";

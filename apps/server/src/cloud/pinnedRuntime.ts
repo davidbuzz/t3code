@@ -1144,10 +1144,7 @@ const selectUnusedRuntimes = Effect.fn("cloud.pinned_runtime.select_unused")(fun
       sentinel.value.trim() === version &&
       completedAt !== undefined
     ) {
-      if (
-        completedAt < settledBefore ||
-        (input.onlyLatestFork === true && isForkBuild(version))
-      ) {
+      if (completedAt < settledBefore || (input.onlyLatestFork === true && isForkBuild(version))) {
         completed.push(version);
       }
       if (

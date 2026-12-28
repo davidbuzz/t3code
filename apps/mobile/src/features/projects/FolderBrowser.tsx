@@ -1,5 +1,5 @@
 import { useGT, useMessages } from "gt-react-native";
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import {
   filterFilesystemBrowseEntries,
   getFilesystemBrowsePath,

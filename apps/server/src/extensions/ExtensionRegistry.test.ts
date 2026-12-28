@@ -1,6 +1,6 @@
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
-import { ExtensionError } from "@t3tools/contracts";
+import { ExtensionError } from "@t3tools/contracts/extensions";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 // oxlint-disable effecttsgo/node-builtin-import -- Subprocess fixtures exercise the real extension host and filesystem.
 import * as NodeFS from "node:fs";

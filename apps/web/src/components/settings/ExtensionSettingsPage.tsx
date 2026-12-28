@@ -6,7 +6,8 @@ import {
   extensionCommandValue,
   extensionFailureMessage,
 } from "@t3tools/client-runtime/state/extensions";
-import type { EnvironmentId, ExtensionInfo } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { ExtensionInfo } from "@t3tools/contracts/extensions";
 import { extensionEnvironment } from "../../state/extensions";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { SettingsPageContainer } from "./settingsLayout";

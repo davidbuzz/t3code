@@ -1,4 +1,4 @@
-import type { ExtensionInfo } from "@t3tools/contracts";
+import type { ExtensionInfo } from "@t3tools/contracts/extensions";
 import { useCommitOnBlur } from "../../hooks/useCommitOnBlur";
 import { Input } from "../ui/input";
 import { Switch } from "../ui/switch";

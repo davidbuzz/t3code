@@ -512,7 +512,9 @@ export const runUpdate = Effect.fn("cli.update.run")(function* (input: {
     | {
         readonly repository: string;
         readonly archive: Effect.Effect<Uint8Array, ForkError>;
-        readonly installDesktopApp?: ((versionDir: string) => Effect.Effect<void, ForkError>) | undefined;
+        readonly installDesktopApp?:
+          | ((versionDir: string) => Effect.Effect<void, ForkError>)
+          | undefined;
       }
     | "reset";
 }) {
@@ -684,14 +686,16 @@ export const runUpdate = Effect.fn("cli.update.run")(function* (input: {
     githubToken: releaseBaseUrl === undefined ? githubToken : undefined,
     archive: fork?.archive,
     requirePublishedRelease: mirror !== undefined,
-    validate: (runtime) =>
-      Effect.gen(function* () {
+    validate: Effect.fn("cli.update.validate_runtime")(
+      function* (runtime) {
         if (fork?.installDesktopApp !== undefined) {
-          yield* fork.installDesktopApp(runtime.versionDir).pipe(
-            Effect.mapError(
-              (cause) => new PinnedRuntimeInstallError({ step: "adding the desktop app", cause }),
-            ),
-          );
+          yield* fork
+            .installDesktopApp(runtime.versionDir)
+            .pipe(
+              Effect.mapError(
+                (cause) => new PinnedRuntimeInstallError({ step: "adding the desktop app", cause }),
+              ),
+            );
         }
         yield* runStagedServicePreflight({
           runner,
@@ -699,19 +703,19 @@ export const runUpdate = Effect.fn("cli.update.run")(function* (input: {
           targetVersion,
           databasePath: input.databasePath,
         });
-      }).pipe(
-        Effect.catchTags({
-          PinnedRuntimeInstallError: (error) =>
-            Effect.fail(
-              error.exitCode === undefined
-                ? error
-                : new PinnedRuntimePreflightBlockedError({
-                    version: targetVersion,
-                    reason: `t3@${targetVersion} could not confirm it supports this database (its check exited with code ${error.exitCode}), so t3 did not switch to it.`,
-                  }),
-            ),
-        }),
-      ),
+      },
+      Effect.catchTags({
+        PinnedRuntimeInstallError: (error) =>
+          Effect.fail(
+            error.exitCode === undefined
+              ? error
+              : new PinnedRuntimePreflightBlockedError({
+                  version: targetVersion,
+                  reason: `t3@${targetVersion} could not confirm it supports this database (its check exited with code ${error.exitCode}), so t3 did not switch to it.`,
+                }),
+          ),
+      }),
+    ),
   }).pipe(
     Effect.ensuring(Effect.sync(progress.finish)),
     Effect.catchTags({

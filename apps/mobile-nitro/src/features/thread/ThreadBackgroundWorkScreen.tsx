@@ -349,9 +349,7 @@ function WorkRow(props: {
   const command = commandDisplayText(pending?.command ?? execution?.input ?? "");
   const title = command && (!pending?.description || command === item.label) ? null : item.label;
   const showHeader = title !== null || item.needsUserAction;
-  const elapsed = execution ? (
-    <Elapsed environmentId={props.environmentId} timing={execution} />
-  ) : null;
+  const elapsed = execution ? <Elapsed environmentId={environmentId} timing={execution} /> : null;
   const clipped =
     command.length > COMMAND_CHARS || command.split("\n", COMMAND_LINES + 1).length > COMMAND_LINES;
   const mono = monoFont === undefined ? {} : { font: monoFont };

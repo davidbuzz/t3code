@@ -1,5 +1,6 @@
 import { useGT, useMessages } from "gt-react-native";
-import type { EnvironmentId, ExtensionInfo, ExtensionInvokeInput } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { ExtensionInfo, ExtensionInvokeInput } from "@t3tools/contracts/extensions";
 import {
   extensionCommandValue,
   extensionFailureMessage,
