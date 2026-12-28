@@ -586,6 +586,31 @@ it.layer(NodeServices.layer)("prunePinnedRuntimes", (it) => {
     }),
   );
 
+  it.effect("keeps only the latest fork build, however recent the others are", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const { baseDir, versionsDir, install } = yield* setup([]);
+      const latest = "1.0.0-fork.30+cccccccccccc";
+      const running = "1.0.0-fork.20+bbbbbbbbbbbb";
+      const old = "1.0.0-fork.10+aaaaaaaaaaaa";
+      for (const version of [old, running, latest, "1.0.0"]) yield* install(version, "just now");
+      const removed = yield* prunePinnedRuntimes({
+        baseDir,
+        keep: [latest],
+        onlyLatestFork: true,
+      }).pipe(
+        Effect.provideService(
+          ProcessRunner.ProcessRunner,
+          lsofRunner(`p42\nftxt\nn${versionsDir}/${running}/desktop/t3code\n`),
+        ),
+        Effect.provideService(HostProcess.Platform, "darwin"),
+        Effect.provideService(HostProcess.Environment, {}),
+      );
+      assert.deepEqual(removed, [old]);
+      assert.sameMembers(yield* fs.readDirectory(versionsDir), [running, latest, "1.0.0"]);
+    }),
+  );
+
   it.effect("removes only completed runtimes nothing references", () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;

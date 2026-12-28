@@ -812,6 +812,7 @@ const buildCliArchive = Effect.fn("buildCliArchive")(function* (input: {
 const buildLocalArchive = Effect.fn("buildLocalArchive")(function* (input: {
   readonly version: string;
   readonly outputDir: string;
+  readonly desktopOutputDir: Option.Option<string>;
 }) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
@@ -876,6 +877,21 @@ const buildLocalArchive = Effect.fn("buildLocalArchive")(function* (input: {
     "--expect-version",
     input.version,
   ]);
+  if (Option.isNone(input.desktopOutputDir)) return;
+  // Last, because packaging the app rebrands the web build that the archive above contains.
+  yield* run(process.execPath, [
+    "scripts/build-desktop-artifact.ts",
+    "--platform",
+    platform,
+    "--target",
+    "dir",
+    "--arch",
+    arch,
+    "--build-version",
+    input.version,
+    "--output-dir",
+    path.resolve(input.desktopOutputDir.value),
+  ]);
 });
 
 const command = Command.make(
@@ -915,7 +931,14 @@ const command = Command.make(
     ),
     Command.make(
       "local",
-      { version: Flag.String("version"), outputDir: Flag.String("output-dir") },
+      {
+        version: Flag.String("version"),
+        outputDir: Flag.String("output-dir"),
+        desktopOutputDir: Flag.String("desktop-output-dir").pipe(
+          Flag.withDescription("Also build the desktop app, unpacked, into this directory."),
+          Flag.optional,
+        ),
+      },
       (input) => buildLocalArchive(input).pipe(Effect.scoped),
     ).pipe(
       Command.withDescription(

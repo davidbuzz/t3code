@@ -33,6 +33,7 @@ import { fetchFork } from "../cloud/forkBuild.ts";
 import {
   followRepository,
   type ForkError,
+  isForkBuild,
   readForkRepository,
   RELEASE_REFUSAL,
 } from "../cloud/forkHome.ts";
@@ -508,7 +509,11 @@ export const runUpdate = Effect.fn("cli.update.run")(function* (input: {
   readonly githubToken?: string | undefined;
   /** The fork whose build is `requestedVersion`, or "reset" to go back from one to a release. */
   readonly fork?:
-    | { readonly repository: string; readonly archive: Effect.Effect<Uint8Array, ForkError> }
+    | {
+        readonly repository: string;
+        readonly archive: Effect.Effect<Uint8Array, ForkError>;
+        readonly installDesktopApp?: ((versionDir: string) => Effect.Effect<void, ForkError>) | undefined;
+      }
     | "reset";
 }) {
   const fork = input.fork === "reset" ? undefined : input.fork;
@@ -680,11 +685,20 @@ export const runUpdate = Effect.fn("cli.update.run")(function* (input: {
     archive: fork?.archive,
     requirePublishedRelease: mirror !== undefined,
     validate: (runtime) =>
-      runStagedServicePreflight({
-        runner,
-        runtime,
-        targetVersion,
-        databasePath: input.databasePath,
+      Effect.gen(function* () {
+        if (fork?.installDesktopApp !== undefined) {
+          yield* fork.installDesktopApp(runtime.versionDir).pipe(
+            Effect.mapError(
+              (cause) => new PinnedRuntimeInstallError({ step: "adding the desktop app", cause }),
+            ),
+          );
+        }
+        yield* runStagedServicePreflight({
+          runner,
+          runtime,
+          targetVersion,
+          databasePath: input.databasePath,
+        });
       }).pipe(
         Effect.catchTags({
           PinnedRuntimeInstallError: (error) =>
@@ -790,6 +804,7 @@ export const runUpdate = Effect.fn("cli.update.run")(function* (input: {
     yield* prunePinnedRuntimes({
       baseDir: input.baseDir,
       keep: [currentVersion, targetVersion],
+      onlyLatestFork: isForkBuild(targetVersion),
       references: Option.toArray(Option.flatMapNullishOr(unit, BootService.bootServiceProgramOf)),
     });
   }

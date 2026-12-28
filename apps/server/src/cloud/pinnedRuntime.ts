@@ -34,6 +34,7 @@ import * as HttpObservability from "@t3tools/shared/httpObservability";
 
 import * as ProcessRunner from "../processRunner.ts";
 import { windowsPowerShellPath } from "@t3tools/shared/windowsSystem";
+import { isForkBuild } from "./forkHome.ts";
 import {
   compareExactServiceVersions,
   isExactServiceVersion,
@@ -1095,6 +1096,7 @@ const selectUnusedRuntimes = Effect.fn("cloud.pinned_runtime.select_unused")(fun
   readonly baseDir: string;
   readonly keep: ReadonlyArray<string>;
   readonly preserveUpdateFor?: string;
+  readonly onlyLatestFork?: boolean;
   readonly references: ReadonlyArray<string>;
 }) {
   const fs = yield* FileSystem.FileSystem;
@@ -1142,7 +1144,12 @@ const selectUnusedRuntimes = Effect.fn("cloud.pinned_runtime.select_unused")(fun
       sentinel.value.trim() === version &&
       completedAt !== undefined
     ) {
-      if (completedAt < settledBefore) completed.push(version);
+      if (
+        completedAt < settledBefore ||
+        (input.onlyLatestFork === true && isForkBuild(version))
+      ) {
+        completed.push(version);
+      }
       if (
         newest !== undefined &&
         cliReleaseChannelOf(version) === cliReleaseChannelOf(newest) &&
@@ -1226,6 +1233,8 @@ export const prunePinnedRuntimes = Effect.fn("cloud.pinned_runtime.prune")(funct
   readonly baseDir: string;
   readonly keep: ReadonlyArray<string>;
   readonly preserveUpdateFor?: string;
+  /** Fork builds skip the hour: they are serialized per home, and a new one replaces the rest. */
+  readonly onlyLatestFork?: boolean;
   readonly references?: ReadonlyArray<string>;
 }) {
   const fs = yield* FileSystem.FileSystem;

@@ -1,3 +1,4 @@
+import * as HostProcess from "@t3tools/shared/HostProcess";
 import { withoutRemoteUrlCredentials } from "@t3tools/shared/cloneUrl";
 import { resolveSpawnCommand } from "@t3tools/shared/shell";
 import * as Effect from "effect/Effect";
@@ -9,6 +10,9 @@ import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 
 import { ForkError } from "./forkHome.ts";
 import { FORK_CHECKOUT_PREFIX, pinnedRuntimeVersionsDir } from "./pinnedRuntime.ts";
+
+/** The desktop app of the same commit, in a fork build's version directory. Linux only. */
+const DESKTOP_APP_DIR = "desktop";
 
 const decodeManifest = Schema.decodeUnknownEffect(
   Schema.fromJsonString(Schema.Struct({ version: Schema.String })),
@@ -25,6 +29,7 @@ export const fetchFork = Effect.fn("cloud.fork_build.fetch")(function* (input: {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
+  const platform = yield* HostProcess.Platform;
   const typed = input.repository.trim();
   const repository = /^[^/\s:@\\]+\.[^/\s:@\\]+\//.test(typed) ? `https://${typed}` : typed;
   if (withoutRemoteUrlCredentials(repository) !== repository) {
@@ -104,6 +109,8 @@ export const fetchFork = Effect.fn("cloud.fork_build.fetch")(function* (input: {
   // commit is the same version everywhere.
   const version = `${manifest.version.replace(/[-+].*$/, "")}-fork.${committedAt}+${commit.slice(0, 12)}`;
 
+  const desktopOutputDir = platform === "linux" ? path.join(checkout, "release-desktop") : undefined;
+
   const archive = Effect.gen(function* () {
     const outputDir = path.join(checkout, "release-cli");
     yield* run("git", ["checkout", "--quiet", "HEAD"], { ...terminal, cwd: checkout });
@@ -118,6 +125,7 @@ export const fetchFork = Effect.fn("cloud.fork_build.fetch")(function* (input: {
         version,
         "--output-dir",
         outputDir,
+        ...(desktopOutputDir === undefined ? [] : ["--desktop-output-dir", desktopOutputDir]),
       ],
       { cwd: checkout },
     );
@@ -128,10 +136,32 @@ export const fetchFork = Effect.fn("cloud.fork_build.fetch")(function* (input: {
       ),
     );
   });
+
+  const installDesktopApp =
+    desktopOutputDir === undefined
+      ? undefined
+      : Effect.fn("cloud.fork_build.install_desktop_app")(function* (versionDir: string) {
+          const entries = yield* fs
+            .readDirectory(desktopOutputDir)
+            .pipe(Effect.orElseSucceed(() => []));
+          const desktopApp = entries.find((entry) => entry.endsWith("-unpacked"));
+          if (desktopApp === undefined) {
+            return yield* new ForkError({ reason: "The fork's build produced no desktop app." });
+          }
+          yield* fs
+            .rename(path.join(desktopOutputDir, desktopApp), path.join(versionDir, DESKTOP_APP_DIR))
+            .pipe(
+              Effect.mapError(
+                (cause) => new ForkError({ reason: "Could not add the desktop app.", cause }),
+              ),
+            );
+        });
+
   return {
     // Git made a local path absolute.
     repository: yield* git(["config", "--get", "remote.origin.url"]),
     version,
     archive,
+    installDesktopApp,
   };
 });
