@@ -1,5 +1,6 @@
 import { TrimmedNonEmptyString } from "@t3tools/contracts/baseSchemas";
 import {
+  OrchestrationV2CommandProgressHint,
   OrchestrationV2StopWorkflowInput,
   OrchestrationV2ForceStopThreadResult,
 } from "@t3tools/contracts/orchestrationV2";
@@ -164,10 +165,18 @@ const BackgroundWaitTool = Tool.make("t3_background_wait", {
     ),
     waiting: Schema.optional(Schema.Boolean),
     needsUserAction: Schema.optional(Schema.Boolean),
+    progressHint: Schema.optional(
+      OrchestrationV2CommandProgressHint.annotate({
+        description: "Only when the output has a count no common tool prints.",
+      }),
+    ),
   }),
   success: Schema.Struct({
     matched: Schema.Array(Schema.String),
     unmatched: Schema.Array(Schema.String),
+    progressHintSkipped: Schema.optional(Schema.Array(Schema.String)).annotate({
+      description: "Matched tasks whose output T3 cannot read, so the hint does nothing for them.",
+    }),
   }),
   failure: OrchestratorMcpFailure,
   failureMode: "return",

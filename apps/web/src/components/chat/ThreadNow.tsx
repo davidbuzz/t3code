@@ -42,6 +42,8 @@ export interface ThreadNowItem {
   readonly title: ReactNode;
   readonly description?: ReactNode;
   readonly actions?: ReactNode;
+  /** Shown under the line, above details, such as a background command's progress bar. */
+  readonly progress?: ReactNode;
   readonly details?: ReactNode;
 }
 
@@ -108,6 +110,7 @@ function ThreadNowLine({
             <span className="ms-1.5 flex shrink-0 items-baseline gap-2.5">{item.actions}</span>
           ) : null}
         </div>
+        {item.progress}
         {item.details}
       </div>
     </ThreadNowDisclosureContext>

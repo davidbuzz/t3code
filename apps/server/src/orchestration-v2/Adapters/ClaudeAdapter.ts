@@ -12,7 +12,12 @@ import {
   canSuggestPrompt,
   offerablePromptSuggestion,
 } from "@t3tools/provider-core/server/promptSuggestion";
-import { claudeTaskOutputRoot, tailClaudeTaskOutput } from "./ClaudeTaskOutputTail.ts";
+import {
+  CLAUDE_BACKGROUND_TASK_OUTPUT_POLL_MS,
+  CLAUDE_TASK_OUTPUT_POLL_MS,
+  claudeTaskOutputRoot,
+  tailClaudeTaskOutput,
+} from "./ClaudeTaskOutputTail.ts";
 import {
   commandDescription,
   dynamicToolTitle,
@@ -7663,7 +7668,14 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
         const hookSkills = new Set<string>();
         const taskOutputTails = new Map<
           string,
-          { readonly fiber: Fiber.Fiber<void>; readonly stop: Deferred.Deferred<void> }
+          {
+            readonly fiber: Fiber.Fiber<void>;
+            readonly stop: Deferred.Deferred<void>;
+            readonly taskId: string;
+            readonly nativeThreadId: string;
+            /** Background work polls slower; a command moved there slows down too. */
+            readonly poll: { ms: number };
+          }
         >();
         // Waits for the tail's last read so its output lands before the call settles.
         const stopTaskOutputTail = (toolUseId: string) =>
@@ -7676,6 +7688,16 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
               Effect.asVoid,
             );
           });
+        const stopTaskOutputTailsWhere = (
+          matches: (tail: { readonly taskId: string; readonly nativeThreadId: string }) => boolean,
+        ) =>
+          Effect.forEach(
+            [...taskOutputTails].flatMap(([toolUseId, tail]) => (matches(tail) ? [toolUseId] : [])),
+            stopTaskOutputTail,
+            { discard: true },
+          );
+        const stopTaskOutputTailOfTask = (taskId: string) =>
+          stopTaskOutputTailsWhere((tail) => tail.taskId === taskId);
         const sdkMessageLock = yield* Semaphore.make(1);
         // A settled turn's model change applies in the background; a reader of the live selection
         // waits for it, since `setModel` lands before the selection records it.
@@ -9211,6 +9233,9 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
         const clearPendingBackgroundTasksForNativeThread =
           /* Provider events include streaming deltas; avoid a span for each update. */
           Effect.fnUntraced(function* (nativeThreadId: string) {
+            // The tasks are gone with their process, including any that already left the roster;
+            // no task_notification will end their tails.
+            yield* stopTaskOutputTailsWhere((tail) => tail.nativeThreadId === nativeThreadId);
             yield* Ref.update(pendingBackgroundTasksByNativeThread, (current) => {
               if (!current.has(nativeThreadId)) {
                 return current;
@@ -11387,7 +11412,20 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
             (toolNonExecutionKind === "user-rejected" &&
               input.context !== null &&
               (yield* Ref.get(interruptedTurns)).has(input.context.providerTurnId));
-          yield* stopTaskOutputTail(toolCall.nativeItemId);
+          // A command launched in or moved to the background returns a task id while it keeps
+          // running; its tail runs until task_notification.
+          const handedToBackground =
+            toolCall.backgrounded === true ||
+            (input.output.type === "structured_tool_use_result" &&
+              typeof input.output.value === "object" &&
+              input.output.value !== null &&
+              typeof Reflect.get(input.output.value, "backgroundTaskId") === "string");
+          if (!handedToBackground) {
+            yield* stopTaskOutputTail(toolCall.nativeItemId);
+          } else {
+            const tail = taskOutputTails.get(toolCall.nativeItemId);
+            if (tail !== undefined) tail.poll.ms = CLAUDE_BACKGROUND_TASK_OUTPUT_POLL_MS;
+          }
           yield* emitToolCallArtifacts(
             buildToolCallArtifacts({
               context: input.context,
@@ -13488,7 +13526,14 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
             for (const entry of roster) {
               const task = parseClaudeBackgroundTaskEntry(entry, monitorTasks, toolUseIds);
               if (task !== null) {
-                // A foreground command Claude moved to the background first appears here.
+                // A foreground command Claude moved to the background first appears here. Mark its
+                // call, so a result without a backgroundTaskId doesn't end its output tail.
+                const moved =
+                  task.nativeItemId === undefined
+                    ? undefined
+                    : (input.activeContext?.toolCalls.get(task.nativeItemId) ??
+                      subagentToolCalls.get(task.nativeItemId));
+                if (moved !== undefined) moved.backgrounded = true;
                 nextTasks.push({
                   ...(yield* backgroundTaskLaunch(input.activeContext, task.nativeItemId)),
                   ...task,
@@ -13684,11 +13729,15 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
           readonly replayed?: boolean;
         }) {
           const liveQuery = yield* Ref.get(queryContext);
+          const message = input.message;
+          // Before the replaced-query check: a replaced process's task still ends its tail here.
+          if (message.type === "system" && message.subtype === "task_notification") {
+            yield* stopTaskOutputTailOfTask(message.task_id);
+          }
           if (liveQuery?.query !== input.query) {
             return;
           }
 
-          const message = input.message;
           if (message.type === "prompt_suggestion") {
             // Arrives after `result`; offer it only while the completed turn is still the latest.
             // A continuation can settle from buffered frames first, so its suggestion may be a user turn's.
@@ -14972,8 +15021,6 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
               if (
                 liveQuery.taskOutputRoot !== undefined &&
                 message.task_type === "local_bash" &&
-                // Older Claude Code builds omit the flag on foreground calls.
-                message.is_backgrounded !== true &&
                 tailedCall?.classification.itemType === "command_execution" &&
                 !taskOutputTails.has(tailedCall.nativeItemId)
               ) {
@@ -14982,12 +15029,19 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
                   nativeItemId: tailedCall.nativeItemId,
                 });
                 const stop = yield* Deferred.make<void>();
+                const poll = {
+                  ms:
+                    message.is_backgrounded === true
+                      ? CLAUDE_BACKGROUND_TASK_OUTPUT_POLL_MS
+                      : CLAUDE_TASK_OUTPUT_POLL_MS,
+                };
                 const fiber = yield* tailClaudeTaskOutput({
                   root: liveQuery.taskOutputRoot,
                   fallbackRoots: liveQuery.fallbackTaskOutputRoots,
                   sessionId: message.session_id,
                   taskId: message.task_id,
                   stop,
+                  pollMs: () => poll.ms,
                   onChunk: (chunk) =>
                     emitProviderEvent({
                       type: "command_output.delta",
@@ -15001,7 +15055,13 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
                   Effect.provideService(Path.Path, path),
                   Effect.forkIn(sessionScope),
                 );
-                taskOutputTails.set(tailedCall.nativeItemId, { fiber, stop });
+                taskOutputTails.set(tailedCall.nativeItemId, {
+                  fiber,
+                  stop,
+                  taskId: message.task_id,
+                  nativeThreadId: liveQuery.nativeThreadId,
+                  poll,
+                });
               }
               context.ignoredTaskIds.add(message.task_id);
               yield* applyBackgroundTaskRosterMessage({

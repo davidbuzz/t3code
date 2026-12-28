@@ -1,3 +1,7 @@
+import {
+  backgroundTaskCommand,
+  backgroundTaskMayStall,
+} from "@t3tools/client-runtime/state/command-progress-display";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import type { ThreadStructure } from "@t3tools/client-runtime/state/shell";
 import type { CommandOutputView } from "@t3tools/client-runtime/state/command-output";
@@ -22,6 +26,7 @@ import { useEnvironmentQuery } from "../../state/query";
 import { InlineButton } from "../ui/button";
 import { BackgroundWorkStatus } from "./AgentElapsed";
 import { CommandOutputPanel, useCommandOutputStreaming } from "./CommandOutputPanel";
+import { CommandProgressDetail, useCommandProgressStreaming } from "./CommandProgress";
 import { ShellCommandBlock } from "./ShellCommandBlock";
 import { ThreadDetailsControl } from "./ThreadDetailsControl";
 import { useThreadNowDisclosure } from "./ThreadNow";
@@ -46,6 +51,7 @@ function buildBackgroundSections(
   tasks: ReadonlyArray<OrchestrationV2PendingBackgroundTask>,
   turnItems: ThreadStructure["turnItems"],
   streamsOutput: boolean,
+  streamsBackground: boolean,
   lineLabel: string | undefined,
   gt: ReturnType<typeof useGT>,
 ) {
@@ -84,10 +90,17 @@ function buildBackgroundSections(
         : command
           ? gt({ context: "title of a background shell command" })`Command`
           : kindLabel(task.kind);
+      // Rostered work is still live, even when its provider settled the row at launch.
+      // The roster names the item too, for a shell a child thread started outside this projection.
       const outputItemId =
-        streamsOutput && item?.type === "command_execution" && item.status === "running"
+        streamsOutput &&
+        item?.type === "command_execution" &&
+        (item.status === "running" || streamsBackground)
           ? item.id
-          : undefined;
+          : streamsBackground && item === undefined && task.kind === "command"
+            ? task.itemId
+            : undefined;
+      const outputMode = item?.status === "running" ? undefined : ("background" as const);
       const agent = task.kind === "subagent" && item?.type === "subagent" ? item : undefined;
       const childThreadId =
         task.kind === "subagent" ? (task.childThreadId ?? agent?.childThreadId) : undefined;
@@ -103,6 +116,7 @@ function buildBackgroundSections(
         commandAsTitle: !!command && !describedApart,
         title,
         outputItemId,
+        outputMode,
         childThreadId,
         agent,
         addsToLine,
@@ -180,10 +194,12 @@ export function BackgroundWorkDetailsTrigger(props: BackgroundWorkCommonProps) {
   const gt = useGT();
   const { open, setOpen, panelId } = useThreadNowDisclosure();
   const streamsOutput = useCommandOutputStreaming(props.environmentId);
+  const streamsBackground = useCommandProgressStreaming(props.environmentId);
   const sections = buildBackgroundSections(
     props.tasks,
     props.turnItems,
     streamsOutput,
+    streamsBackground,
     props.lineLabel,
     gt,
   );
@@ -202,6 +218,7 @@ export function BackgroundWorkDetailsTrigger(props: BackgroundWorkCommonProps) {
           input: {
             threadId: only.task.sourceThreadId ?? only.item?.threadId ?? props.threadId,
             itemId: probedItemId,
+            ...(only.outputMode ? { mode: only.outputMode } : {}),
           },
         })
       : null,
@@ -230,6 +247,7 @@ function BackgroundWorkDetailsContent(
   const gt = useGT();
   const subagentsId = useId();
   const streamsOutput = useCommandOutputStreaming(props.environmentId);
+  const streamsBackground = useCommandProgressStreaming(props.environmentId);
   const parentRef = scopeThreadRef(props.environmentId, props.threadId);
   const requests = useChildThreadInputs(parentRef);
   const watches = props.tasks.filter(isPullRequestWatchTask);
@@ -237,6 +255,7 @@ function BackgroundWorkDetailsContent(
     props.tasks,
     props.turnItems,
     streamsOutput,
+    streamsBackground,
     props.lineLabel,
     gt,
   );
@@ -316,58 +335,78 @@ function BackgroundWorkDetailsContent(
                 other.every((row) => row.task.kind === "command") ? gt`Commands` : gt`Tasks`
               }
             >
-              {other.map(({ task, title, command, commandAsTitle, outputItemId, item }, index) => {
-                const isLast = index === other.length - 1 && watches.length === 0;
-                const waiting = item?.status === "waiting" || backgroundWorkHoldsCompletion([task]);
-                const status = (
-                  <BackgroundWorkStatus
-                    environmentId={props.environmentId}
-                    label={
-                      waiting
-                        ? gt({ context: "status of background work" })`Waiting`
-                        : gt({ context: "status of background work" })`Running`
-                    }
-                    timing={
-                      item?.startedAt
-                        ? {
-                            status: waiting && item.status === "running" ? "waiting" : item.status,
-                            startedAt: DateTime.formatIso(item.startedAt),
-                            completedAt: null,
-                          }
-                        : null
-                    }
-                  />
-                );
-                return (
-                  <BackgroundWorkBranchRow key={task.taskId} isLast={isLast}>
-                    <div className="space-y-1 px-1.5 py-0.5 text-xs">
-                      {!commandAsTitle ? (
-                        <div className="flex items-baseline gap-2">
-                          <span className="font-medium text-muted-foreground wrap-anywhere">
-                            {title}
-                          </span>
-                          {status}
-                        </div>
-                      ) : null}
-                      {command || outputItemId ? (
-                        <ShellCommandBlock
-                          command={command && commandDisplayText(command)}
-                          status={commandAsTitle ? status : null}
-                        >
-                          {outputItemId ? (
-                            <CommandOutputPanel
-                              environmentId={props.environmentId}
-                              threadId={task.sourceThreadId ?? item?.threadId ?? props.threadId}
-                              itemId={outputItemId}
-                              resizable={props.tasks.length > 1 ? "compact" : "full"}
-                            />
-                          ) : null}
-                        </ShellCommandBlock>
-                      ) : null}
-                    </div>
-                  </BackgroundWorkBranchRow>
-                );
-              })}
+              {other.map(
+                (
+                  { task, title, command, commandAsTitle, outputItemId, outputMode, item },
+                  index,
+                ) => {
+                  const isLast = index === other.length - 1 && watches.length === 0;
+                  const waiting =
+                    item?.status === "waiting" || backgroundWorkHoldsCompletion([task]);
+                  const status = (
+                    <BackgroundWorkStatus
+                      environmentId={props.environmentId}
+                      label={
+                        waiting
+                          ? gt({ context: "status of background work" })`Waiting`
+                          : gt({ context: "status of background work" })`Running`
+                      }
+                      timing={
+                        item?.startedAt
+                          ? {
+                              status:
+                                waiting && item.status === "running" ? "waiting" : item.status,
+                              startedAt: DateTime.formatIso(item.startedAt),
+                              completedAt: null,
+                            }
+                          : null
+                      }
+                    />
+                  );
+                  return (
+                    <BackgroundWorkBranchRow key={task.taskId} isLast={isLast}>
+                      <div className="space-y-1 px-1.5 py-0.5 text-xs">
+                        {!commandAsTitle ? (
+                          <div className="flex items-baseline gap-2">
+                            <span className="font-medium text-muted-foreground wrap-anywhere">
+                              {title}
+                            </span>
+                            {status}
+                          </div>
+                        ) : null}
+                        {command || outputItemId ? (
+                          <ShellCommandBlock
+                            command={command && commandDisplayText(command)}
+                            status={commandAsTitle ? status : null}
+                          >
+                            {outputItemId ? (
+                              <CommandOutputPanel
+                                environmentId={props.environmentId}
+                                threadId={task.sourceThreadId ?? item?.threadId ?? props.threadId}
+                                itemId={outputItemId}
+                                mode={outputMode}
+                                resizable={props.tasks.length > 1 ? "compact" : "full"}
+                              />
+                            ) : null}
+                          </ShellCommandBlock>
+                        ) : null}
+                        {/* A lone task's line above already shows its progress. */}
+                        {props.tasks.length > 1 ? (
+                          <CommandProgressDetail
+                            target={{
+                              environmentId: props.environmentId,
+                              command: backgroundTaskCommand(task, item, props.threadId),
+                            }}
+                            awaited={backgroundTaskMayStall(task)}
+                            layout="row"
+                            className="px-2"
+                          />
+                        ) : null}
+                      </div>
+                    </BackgroundWorkBranchRow>
+                  );
+                },
+              )}
             </section>
           ) : null}
           {watches.length > 0 ? (

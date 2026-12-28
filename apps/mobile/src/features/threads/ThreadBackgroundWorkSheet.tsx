@@ -1,6 +1,10 @@
 import { useAtomValue } from "@effect/atom-react";
 import { StackActions, useNavigation, type StaticScreenProps } from "@react-navigation/native";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
+import {
+  backgroundTaskCommand,
+  backgroundTaskMayStall,
+} from "@t3tools/client-runtime/state/command-progress-display";
 import { subagentCardDetail } from "@t3tools/client-runtime/state/subagent-display";
 import { presentPendingBackgroundWork } from "@t3tools/client-runtime/state/thread-execution";
 import {
@@ -42,6 +46,7 @@ import { useAppearancePreferences } from "../settings/appearance/AppearancePrefe
 import { useSubagentElapsed } from "./ThreadAgentsSheet";
 import { resolveSubagentRowPresentation } from "./threadAgentsPresentation";
 import { ThreadCommandOutput, useCommandOutputStreaming } from "./thread-command-output";
+import { ThreadCommandProgress, useCommandProgressStreaming } from "./thread-command-progress";
 import { CommandCodeText } from "./thread-work-log";
 import { useOpenLinkedThreadRead } from "./useOpenLinkedThread";
 
@@ -75,6 +80,7 @@ export function ThreadBackgroundWorkSheet({ route }: StaticScreenProps<Backgroun
   const presentation = presentPendingBackgroundWork(pendingTasks, m);
   const requests = useChildThreadInputs(threadRef);
   const streams = useCommandOutputStreaming(target.environmentId);
+  const streamsBackground = useCommandProgressStreaming(target.environmentId);
   const { themeAppearance } = useAppearancePreferences();
   const openPr = useOpenPullRequest({ replace: true, context: thread ?? undefined });
   const links = useReconciledThreadPullRequests(target.environmentId, thread?.pullRequests ?? []);
@@ -216,6 +222,8 @@ export function ThreadBackgroundWorkSheet({ route }: StaticScreenProps<Backgroun
             <View className={cn("gap-3 py-3", agents.length > 0 && "border-t border-border")}>
               {work.map(({ item, pending, turnItem }) => {
                 const execution = turnItem?.type === "command_execution" ? turnItem : null;
+                const source = backgroundTaskCommand(pending, turnItem, target.threadId);
+                const running = execution?.status === "running";
                 const command = commandDisplayText(pending?.command ?? execution?.input ?? "");
                 const title =
                   command && (!pending?.description || command === item.label) ? null : item.label;
@@ -248,7 +256,7 @@ export function ThreadBackgroundWorkSheet({ route }: StaticScreenProps<Backgroun
                         {elapsed}
                       </View>
                     ) : null}
-                    {command || execution ? (
+                    {command || source ? (
                       <View className="overflow-hidden rounded-xl border border-border">
                         {command ? (
                           <BackgroundCommand
@@ -257,16 +265,25 @@ export function ThreadBackgroundWorkSheet({ route }: StaticScreenProps<Backgroun
                             elapsed={showHeader ? null : elapsed}
                           />
                         ) : null}
-                        {streams && execution?.status === "running" ? (
+                        {streams && source && (running || streamsBackground) ? (
                           <ThreadCommandOutput
                             environmentId={target.environmentId}
-                            threadId={pending?.sourceThreadId ?? execution.threadId}
-                            itemId={execution.id}
+                            threadId={source.threadId}
+                            itemId={source.itemId}
+                            mode={running ? undefined : "background"}
                             themeAppearance={themeAppearance}
                             resizeLabel={title ?? command.slice(0, 100)}
                           />
                         ) : null}
                       </View>
+                    ) : null}
+                    {source && streamsBackground ? (
+                      <ThreadCommandProgress
+                        environmentId={target.environmentId}
+                        threadId={source.threadId}
+                        itemId={source.itemId}
+                        mayStall={backgroundTaskMayStall(pending)}
+                      />
                     ) : null}
                   </View>
                 );

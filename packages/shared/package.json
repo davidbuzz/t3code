@@ -152,6 +152,7 @@
     "./desktopAppControl": "./src/desktopAppControl.ts",
     "./thirdPartyLicenses": "./src/thirdPartyLicenses.ts",
     "./commandOutput": "./src/commandOutput.ts",
+    "./commandProgress": "./src/commandProgress.ts",
     "./claudeCompaction": "./src/claudeCompaction.ts",
     "./nodeSqliteClient": "./src/nodeSqliteClient.ts",
     "./orchestrationV2BoundedSnapshot": "./src/orchestrationV2BoundedSnapshot.ts",

@@ -1,3 +1,7 @@
+import {
+  backgroundTaskCommand,
+  backgroundTaskMayStall,
+} from "@t3tools/client-runtime/state/command-progress-display";
 import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import type {
   OrchestrationV2PendingBackgroundTask,
@@ -36,6 +40,7 @@ import type { MessageResolver } from "~/i18n/messages";
 import { tickLiveDuration } from "~/lib/tickTextContent";
 import { isMacPlatform } from "~/lib/utils";
 import { BackgroundWorkDetailsPanel, BackgroundWorkDetailsTrigger } from "./BackgroundWorkDetails";
+import { CommandLastLine, CommandProgressCount, CommandProgressDetail } from "./CommandProgress";
 import { UserExclamationIcon } from "../UserExclamationIcon";
 import { Button, InlineButton } from "../ui/button";
 import { Popover, PopoverPopup, PopoverTrigger } from "../ui/popover";
@@ -279,8 +284,8 @@ function backgroundWorkNowItem(
   const presentation = presentPendingBackgroundWork(input.tasks, resolve);
   if (presentation === null) return null;
   const rows = presentation.items.map((task) => {
-    const itemKey =
-      input.tasks.find((pending) => pending.taskId === task.taskId)?.nativeItemId ?? task.taskId;
+    const pending = input.tasks.find((candidate) => candidate.taskId === task.taskId);
+    const itemKey = pending?.nativeItemId ?? task.taskId;
     // Same key derivePendingBackgroundWork gives turn-item tasks; subagent items carry progress.
     const item = input.turnItems.findLast(
       (candidate) => (candidate.nativeItemRef?.nativeId || candidate.id) === itemKey,
@@ -288,6 +293,8 @@ function backgroundWorkNowItem(
     const subagent = item?.type === "subagent" ? item : undefined;
     return {
       task,
+      awaited: backgroundTaskMayStall(pending),
+      command: backgroundTaskCommand(pending, item, input.threadId),
       taskId: task.taskId,
       kind: task.kind,
       label:
@@ -310,6 +317,7 @@ function backgroundWorkNowItem(
     .filter((row) => row.activity)
     .toSorted((left, right) => right.updatedAtMs - left.updatedAtMs)[0];
   const isCommand = (row: (typeof rows)[number]) => row.task.kind !== "subagent";
+  const commandOfTask = new Map(rows.map((row) => [row.taskId, row.command]));
   const startedAtMs = only?.startedAtMs ?? null;
   return {
     id: `${forUser ? "user-action" : "background-work"}:${input.threadId}`,
@@ -345,7 +353,10 @@ function backgroundWorkNowItem(
         </Fragment>
       ))
     ) : only ? (
-      only.activity
+      (only.activity ??
+      (only.command ? (
+        <CommandLastLine target={{ environmentId: input.environmentId, command: only.command }} />
+      ) : null))
     ) : newest ? (
       <>
         {newest.label}: {newest.activity}
@@ -355,6 +366,12 @@ function backgroundWorkNowItem(
         <Fragment key={row.taskId}>
           {index > 0 ? ", " : null}
           {row.label}
+          <CommandProgressCount
+            target={{
+              environmentId: input.environmentId,
+              command: commandOfTask.get(row.taskId) ?? null,
+            }}
+          />
         </Fragment>
       ))
     ),
@@ -384,6 +401,15 @@ function backgroundWorkNowItem(
         ) : null}
       </>
     ),
+    progress:
+      only && isCommand(only) ? (
+        <CommandProgressDetail
+          target={{ environmentId: input.environmentId, command: only.command }}
+          awaited={only.awaited}
+          layout="line"
+          className="mx-auto w-full max-w-(--chat-content-max-width) ps-6 pe-1 pb-2"
+        />
+      ) : undefined,
     details: (
       <BackgroundWorkDetailsPanel
         environmentId={input.environmentId}
