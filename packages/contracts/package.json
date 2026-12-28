@@ -34,6 +34,7 @@
     "./environmentConnectHttp": "./src/environmentConnectHttp.ts",
     "./environmentHttp": "./src/environmentHttp.ts",
     "./externalBrowser": "./src/externalBrowser.ts",
+    "./extensions": "./src/extensions.ts",
     "./filesystem": "./src/filesystem.ts",
     "./git": "./src/git.ts",
     "./guestShare": "./src/guestShare.ts",

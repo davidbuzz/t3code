@@ -101,8 +101,9 @@ export default mergeConfig(
         },
       },
     },
-    pack: {
-      plugins: [
+    pack: [
+      {
+        plugins: [
         {
           // Every server module reads its version from this manifest import.
           name: "t3code:build-version",
@@ -220,7 +221,24 @@ export default mergeConfig(
           repoEnv.T3CODE_RELAY_CLIENT_OTLP_TRACES_TOKEN?.trim() ?? "",
         ),
       },
-    },
+      },
+      ...(!packBootstrap
+        ? [
+            {
+              entry: ["src/extensions/hostMain.ts"],
+              outDir: packExecutable ? cliAssetDir : "dist",
+              clean: false,
+              sourcemap: !packExecutable,
+              outputOptions: { codeSplitting: false },
+              deps: {
+                alwaysBundle: shouldBundleCliDependency,
+                neverBundle: isExternalCliDependency,
+                onlyBundle: false as const,
+              },
+            },
+          ]
+        : []),
+    ],
     test: {
       // Parallel sqlite/git/worktree/orchestration tests introduce load-sensitive flakes.
       fileParallelism: false,

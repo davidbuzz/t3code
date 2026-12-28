@@ -157,6 +157,8 @@
     "./state/git": "./src/state/git.ts",
     "./state/command-output": "./src/state/commandOutput.ts",
     "./state/command-progress-display": "./src/state/commandProgressDisplay.ts",
+    "./state/extensions": "./src/state/extensions.ts",
+    "./extension-panel": "./src/extensionPanel.ts",
     "./state/guest-share": "./src/state/guestShare.ts",
     "./state/item-support": "./src/state/itemSupport.ts",
     "./state/models": "./src/state/models.ts",

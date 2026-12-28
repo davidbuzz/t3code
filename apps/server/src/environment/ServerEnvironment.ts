@@ -289,6 +289,7 @@ export const make = Effect.gen(function* () {
       commandProgress: true,
       threadVisitedTracking: true,
       threadPullRequests: true,
+      extensions: true,
       threadPullRequestWatch: true,
       pullRequestStackActions: true,
       threadPullRequestLinking: true,

@@ -1,3 +1,4 @@
+import { EXTENSION_DEVELOPMENT_DISCOVERY } from "@t3tools/provider-core/server/extensionDevelopmentSkill";
 import { MspError, type ProcessExit, type SendUserTurnOptions } from "@muse-code/sdk";
 import type { NodeId, PlanId, RuntimeRequestId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import { MUSE_DEFAULT_MODEL } from "@t3tools/contracts/model";
@@ -2190,6 +2191,7 @@ export const makeMuseAdapter = Effect.fn("makeMuseAdapter")(function* (
                   {
                     type: "text",
                     text:
+                      `${EXTENSION_DEVELOPMENT_DISCOVERY}\n\n` +
                       buildRuntimeInstructions({
                         agentFeedback: hasT3Mcp ? (turnInput.agentFeedback ?? "off") : "off",
                         harness: "Muse Code",
