@@ -3,6 +3,7 @@ import { ProviderDriverKind } from "@t3tools/contracts/providerInstance";
 import type { ServerProviderModel } from "@t3tools/contracts/server";
 import { settingsSecretLiteral } from "@t3tools/contracts/settingsSecretValue";
 import { OpenCodeSettings } from "../settings.ts";
+import { localModelEnvironment } from "./localModelEnvironment.ts";
 import * as Cause from "effect/Cause";
 import * as Digest from "effect/crypto/Digest";
 import * as SecureRandom from "effect/crypto/SecureRandom";
@@ -392,12 +393,22 @@ export const OpenCodeDriver: ProviderDriver<
           config: effectiveConfig,
         }),
     });
+    const openCode2Environment = yield* Effect.try({
+      try: () => localModelEnvironment(effectiveConfig, processEnv),
+      catch: (cause) =>
+        new ProviderDriverError({
+          driver: DRIVER_KIND,
+          instanceId,
+          detail: cause instanceof Error ? cause.message : "Invalid local model settings.",
+          cause,
+        }),
+    });
     const openCode2Server = yield* OpenCode2Server.make({
       binaryPath: effectiveConfig.binaryPath,
       serverUrl: effectiveConfig.serverUrl,
       serverPassword: effectiveConfig.serverPassword,
       directory: host.paths.cwd,
-      environment: processEnv,
+      environment: openCode2Environment,
       // Read at spawn, including after idle expiry. A shared server keeps its
       // setting until it exits so a toggle cannot interrupt another thread.
       disableBackgroundCompaction: Effect.gen(function* () {

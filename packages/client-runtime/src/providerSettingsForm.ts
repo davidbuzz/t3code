@@ -108,6 +108,9 @@ const PACKAGE_FIELD_TEXT: ReadonlyMap<string, string | Msg> = new Map([
   ["Agent ID", msg("Agent ID")],
   ["Server URL", msg("Server URL")],
   ["Server password", msg("Server password")],
+  ["Local model API URL", msg("Local model API URL")],
+  ["Local model ID", msg("Local model ID")],
+  ["Local model API key", msg("Local model API key")],
   ["Access token", msg("Access token")],
   ["HTTP access token", msg("HTTP access token")],
   ["Atlassian account email", msg("Atlassian account email")],
@@ -136,6 +139,20 @@ const PACKAGE_FIELD_TEXT: ReadonlyMap<string, string | Msg> = new Map([
   ["ID of a sign-in method the agent offers.", msg("ID of a sign-in method the agent offers.")],
   ["Leave empty and T3 Code starts one.", msg("Leave empty and T3 Code starts one.")],
   ["Only if that server asks for one.", msg("Only if that server asks for one.")],
+  [
+    "OpenAI-compatible API URL for Ollama or oMLX. Requires a T3-managed OpenCode 2 server.",
+    msg("OpenAI-compatible API URL for Ollama or oMLX. Requires a T3-managed OpenCode 2 server."),
+  ],
+  [
+    "Enter the model ID reported by the local server. Choose a model that supports tool calls.",
+    msg(
+      "Enter the model ID reported by the local server. Choose a model that supports tool calls.",
+    ),
+  ],
+  [
+    "Optional bearer token for the local model server.",
+    msg("Optional bearer token for the local model server."),
+  ],
   ["Extra arguments for pi --mode rpc.", msg("Extra arguments for pi --mode rpc.")],
   ["Needs Kiro Pro or higher.", msg("Needs Kiro Pro or higher.")],
   ["Use API key", msg("Use API key")],
