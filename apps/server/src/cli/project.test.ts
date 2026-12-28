@@ -25,6 +25,7 @@ import * as TestConsole from "effect/testing/TestConsole";
 import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
 import { runCliWith } from "../binCli.ts";
 import * as ServerConfig from "../config.ts";
+import * as ServerEnvironment from "../environment/ServerEnvironment.ts";
 import * as EventSink from "../orchestration-v2/EventSink.ts";
 import * as EventStore from "../orchestration-v2/EventStore.ts";
 import * as ProjectionStore from "../orchestration-v2/ProjectionStore.ts";
@@ -102,7 +103,13 @@ const withProjectService = <A, E>(
       Layer.provideMerge(WorkspacePaths.layer),
       Layer.provideMerge(
         ServerSettings.layer.pipe(
-          Layer.provide(Layer.merge(ServerSecretStore.layer, ManagedPolicy.layerTest())),
+          Layer.provide(
+            Layer.mergeAll(
+              ServerSecretStore.layer,
+              ManagedPolicy.layerTest(),
+              ServerEnvironment.layerIdentity,
+            ),
+          ),
         ),
       ),
       Layer.provideMerge(SqlitePersistence.layerConfig),

@@ -43445,5 +43445,29 @@
         ]
       }
     ]
-  ]
+  ],
+  "41a7cffd3fdffd1b": "Compartilhe preferências com outros ambientes conectados que tenham a sincronização ativada.",
+  "1836d0c21e4872ae": "Pedido de estrela no GitHub",
+  "113b1ebbf6d4e2c6": "Dias antes de concluir automaticamente",
+  "4c230887ccd89cfa": "Sincronizado",
+  "ad1357e61e46ff14": "Usar valor sincronizado",
+  "85fd043e9dff6728": "Manter diferente nesta máquina",
+  "246bf7f767dc9ad4": "Tags de conversas ocultas",
+  "4bd42943d1cba8dc": "Ocultar conversas com tags",
+  "c215cdcdd8d10f69": "Continuar após reiniciar",
+  "3e1f45d12a0e5d7d": "Palavras personalizadas",
+  "10eca774ed0bf729": "Sincronize preferências do usuário, como opções de adiamento, recursos do Labs e comportamento de tópicos, entre seus ambientes conectados. Desative para manter esta máquina isolada da sincronização.",
+  "8a19b0a024c7d39f": "Redefinir sincronização de configurações para o padrão",
+  "058f044a70a45eab": "Sincronizar configurações entre ambientes",
+  "bf0152828206a500": [
+    "Usar valor sincronizado para ",
+    [
+      "title"
+    ]
+  ],
+  "acecf6bd8fd05eb4": "Usar valor sincronizado",
+  "af5e17e32903a3f0": "Mantido diferente nesta máquina",
+  "22a512cb6c910fed": "Mantido diferente nos ambientes selecionados",
+  "11fc845fa09bd155": "Sincronizado entre ambientes",
+  "7f06c0a0c2079e83": "frota sincronizar replicar preferências desativar isolar máquina"
 }

@@ -43514,5 +43514,29 @@
         ]
       }
     ]
-  ]
+  ],
+  "41a7cffd3fdffd1b": "Share preferences with other connected environments that have sync turned on.",
+  "1836d0c21e4872ae": "GitHub star prompt",
+  "113b1ebbf6d4e2c6": "Days before auto-settle",
+  "4c230887ccd89cfa": "Synced",
+  "ad1357e61e46ff14": "Use synced value",
+  "85fd043e9dff6728": "Keep different on this machine",
+  "246bf7f767dc9ad4": "Hidden thread tags",
+  "4bd42943d1cba8dc": "Hide tagged threads",
+  "c215cdcdd8d10f69": "Continue after restart",
+  "3e1f45d12a0e5d7d": "Custom words",
+  "10eca774ed0bf729": "Sync user preferences such as snooze presets, Labs toggles, and thread behavior across your connected environments. Turn off to keep this machine isolated from fleet sync.",
+  "8a19b0a024c7d39f": "Reset settings sync to default",
+  "058f044a70a45eab": "Sync settings across environments",
+  "bf0152828206a500": [
+    "Use synced value for ",
+    [
+      "title"
+    ]
+  ],
+  "acecf6bd8fd05eb4": "Use synced value",
+  "af5e17e32903a3f0": "Kept different on this machine",
+  "22a512cb6c910fed": "Kept different on selected environments",
+  "11fc845fa09bd155": "Synced across environments",
+  "7f06c0a0c2079e83": "fleet sync replicate preferences opt out isolate machine"
 }

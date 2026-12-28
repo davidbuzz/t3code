@@ -28297,5 +28297,18 @@
     ],
     " min"
   ],
-  "3e6e15365d2ec3c5": "Command progress"
+  "3e6e15365d2ec3c5": "Command progress",
+  "058f044a70a45eab": "Sync settings across environments",
+  "3e1f45d12a0e5d7d": "Custom words",
+  "1836d0c21e4872ae": "GitHub star prompt",
+  "d5110e041bd41b25": "Snooze options",
+  "246bf7f767dc9ad4": "Hidden thread tags",
+  "4bd42943d1cba8dc": "Hide tagged threads",
+  "388f38e8ab00ab3f": "Keep threads with a PR",
+  "80689a0dc7d82e6c": "Thread title instructions",
+  "832b284d4c15ebee": "Review guides (beta)",
+  "4d26c41ab19b17bb": "Review guide instructions",
+  "28245cf117e2dba3": "Default merge method",
+  "41a7cffd3fdffd1b": "Share preferences with other connected environments that have sync turned on.",
+  "acecf6bd8fd05eb4": "Use synced value"
 }

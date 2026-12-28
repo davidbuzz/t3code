@@ -14,7 +14,11 @@ import type { ComponentProps } from "react";
 import { Platform, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { supportsSharedSettingsSync } from "@t3tools/client-runtime/state/shared-settings";
+import { DEFAULT_SERVER_SETTINGS } from "@t3tools/contracts/settings";
+import {
+  scopeSettingsPatch,
+  supportsSharedSettingsSync,
+} from "@t3tools/client-runtime/state/shared-settings";
 import { AppText as Text } from "../../components/ui/AppText";
 import { useEnvironments } from "../../state/environments";
 import { mobilePreferencesAtom, saveMobilePreferences } from "../../state/preferences";
@@ -380,7 +384,11 @@ function MachineBetaSection({
                 void updateSettings({
                   environmentId: environment.environmentId,
                   input: {
-                    patch: { [setting]: value },
+                    patch: scopeSettingsPatch(
+                      { [setting]: value },
+                      "selected",
+                      environment.serverConfig?.environment.capabilities.settingsSync === true,
+                    ),
                   },
                 })
               }

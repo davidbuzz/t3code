@@ -3,6 +3,8 @@ import { textDirection } from "../../textDirection";
 import { AuthSettingsWriteScope } from "@t3tools/contracts/auth";
 import { isManagedSettingPath } from "@t3tools/contracts/managedPolicy";
 import type { ServerSettings } from "@t3tools/contracts/settings";
+import { isSyncedServerSettingKey } from "@t3tools/contracts/settingsSync";
+import { PROJECT_FILE_BACKED_SETTINGS } from "@t3tools/contracts/t3ProjectFile";
 import { usePrimaryEnvironmentId, usePrimaryEnvironment } from "../../state/environments";
 import { useEnvironmentScope, useEnvironmentsWithScope } from "../../state/session";
 import { useServerConfigs } from "../../state/entities";
@@ -39,8 +41,13 @@ import {
   scopedSettingsSource,
   type SettingField,
 } from "./scopedSettings";
-import { useClearProjectOverrides, useClearScopedSettings } from "./useScopedSettings";
 import {
+  useClearProjectOverrides,
+  useClearScopedSettings,
+  useSetSettingsSyncLocalOverride,
+} from "./useScopedSettings";
+import {
+  environmentSyncState,
   isEnvironmentSettingCustomized,
   SettingInheritance,
   type SettingInheritanceState,
@@ -387,6 +394,7 @@ export function SettingsRow({
   });
   const clearOverrides = useClearScopedSettings();
   const clearProjectOverrides = useClearProjectOverrides();
+  const setLocalOverride = useSetSettingsSyncLocalOverride();
   const mixed =
     mixedOverride ?? (context !== null && scopedSettingsAreMixed(context.targets, settingKeys));
   const environmentSettingsById = new Map(
@@ -427,6 +435,18 @@ export function SettingsRow({
   const overridingProjects = isProjectScope
     ? []
     : projectOverrides(context, scopedKeys, settingField);
+  const syncedKeys = settingKeys.filter(isSyncedServerSettingKey);
+  const hasFleet = context?.hasSyncPeers === true;
+  const hasLocalOverride =
+    context !== null &&
+    !isProjectScope &&
+    syncedKeys.length > 0 &&
+    context.targets.some((candidate) => {
+      const env = context.connectedEnvironments.find(
+        (entry) => entry.environmentId === candidate.environmentId,
+      );
+      return environmentSyncState(env?.serverConfig, syncedKeys).localOverride;
+    });
   const renderedReset = !writable ? null : isProjectScope && scopedKeys.length > 0 ? (
     source === "project" || source === "mixed" ? (
       <SettingResetButton
@@ -441,6 +461,18 @@ export function SettingsRow({
         }
       />
     ) : null
+  ) : context?.scope.kind === "environment" &&
+    settingField === undefined &&
+    hasLocalOverride &&
+    syncedKeys.length > 0 &&
+    context.scope.environmentIds[0] !== undefined ? (
+    <SettingResetButton
+      ariaLabel={
+        typeof title === "string" ? gt`Use synced value for ${{ title }}` : gt`Use synced value`
+      }
+      tooltip={gt`Use synced value`}
+      onClick={() => setLocalOverride([context.scope.environmentIds[0]!], syncedKeys, false)}
+    />
   ) : (
     resetAction
   );
@@ -467,6 +499,25 @@ export function SettingsRow({
         );
       }),
     );
+  const syncedRow =
+    context !== null &&
+    hasFleet &&
+    syncedKeys.length > 0 &&
+    context.connectedEnvironments.length > 0 &&
+    context.connectedEnvironments.every(({ serverConfig }) => {
+      const sync = environmentSyncState(serverConfig, syncedKeys);
+      return (
+        sync.active &&
+        syncedKeys.every(
+          (key) =>
+            serverConfig!.settings.syncedSettings[key] !== undefined &&
+            !(
+              Object.hasOwn(PROJECT_FILE_BACKED_SETTINGS, key) &&
+              serverConfig!.settings[key] === null
+            ),
+        )
+      );
+    });
   const inheritance: { state: SettingInheritanceState; summary: string } = mixed
     ? { state: "mixed", summary: gt`Mixed across selected environments` }
     : source === "project"
@@ -481,9 +532,20 @@ export function SettingsRow({
                   ? gt`Inherited from environment`
                   : gt`Inherited from ${{ environment: inheritedFrom }}`,
             }
-          : customized
-            ? { state: "environment", summary: gt`Set on the environment` }
-            : { state: "default", summary: gt`Built-in default` };
+          : hasLocalOverride
+            ? {
+                state: "overridden",
+                summary:
+                  context?.scope.kind === "environment"
+                    ? gt`Kept different on this machine`
+                    : gt`Kept different on selected environments`,
+              }
+            : customized || syncedRow
+              ? {
+                  state: "environment",
+                  summary: syncedRow ? gt`Synced across environments` : gt`Set on the environment`,
+                }
+              : { state: "default", summary: gt`Built-in default` };
   const renderedInheritance =
     context && serverScoped && settingKeys.length > 0 ? (
       <SettingInheritance
@@ -500,6 +562,9 @@ export function SettingsRow({
           ? {
               onClearOverrides: (entries: readonly ProjectOverrideEntry[]) =>
                 clearProjectOverrides(entries, scopedKeys, settingField),
+              ...(writable && settingField === undefined
+                ? { onSetLocalOverride: setLocalOverride }
+                : {}),
             }
           : {})}
       />

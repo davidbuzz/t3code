@@ -1,3 +1,8 @@
+import {
+  planMobileScopedSettingsPatch,
+  planMobileScopedSettingsClear,
+  toggleSettingsEnvironment,
+} from "@t3tools/client-runtime/state/shared-settings";
 import { describe, expect, it } from "@effect/vitest";
 import { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
 import type { ServerConfig } from "@t3tools/contracts/server";
@@ -11,10 +16,7 @@ import {
 import {
   clampAutoSettleDays,
   planAutoSettleSettingsSync,
-  planMobileScopedSettingsClear,
-  planMobileScopedSettingsPatch,
   resolveMobileSettingsTargets,
-  toggleSettingsEnvironment,
   uniformMobileSetting,
 } from "./scopedServerSettings.ts";
 
@@ -56,7 +58,7 @@ describe("scopedServerSettings", () => {
     expect(targets[0]?.settings.branchNamePrefix).toBe("feat/");
     expect(targets[0]?.sources.branchNamePrefix).toBe("project");
 
-    const patchWrites = planMobileScopedSettingsPatch(targets, true, {
+    const patchWrites = planMobileScopedSettingsPatch(targets, "project", {
       branchNameInstructions: "Use ticket IDs",
     });
     expect(patchWrites).toEqual([
@@ -123,7 +125,7 @@ describe("scopedServerSettings", () => {
     const available = [{ environmentId: envA }, { environmentId: envB }];
     const toggled = toggleSettingsEnvironment(null, available, envA);
     expect(toggled ? [...toggled] : null).toEqual([envB]);
-    expect(toggleSettingsEnvironment(toggled, available, envA)).toBeNull();
+    expect(toggleSettingsEnvironment(toggled, available, envA)).toEqual(new Set([envA, envB]));
     expect(clampAutoSettleDays(0)).toBe(MIN_SIDEBAR_AUTO_SETTLE_AFTER_DAYS);
     expect(clampAutoSettleDays(999)).toBe(MAX_SIDEBAR_AUTO_SETTLE_AFTER_DAYS);
     expect(clampAutoSettleDays(14.4)).toBe(14);

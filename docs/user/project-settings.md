@@ -13,6 +13,12 @@ Use the **"Applying settings for …"** selector at the top of Settings (web/des
 - Where environments disagree, the same menu groups them by value. **Apply to all** copies a group's value to every other connected environment.
 - **Per-project providers**: With a project selected in **Settings → Providers**, toggling a provider enables or disables it for that project only (in either direction). Running turns finish; no new turns start on a disabled provider.
 
+### Sync preferences across environments
+
+To keep preferences such as snooze presets and branch naming in sync, turn on **Settings → Maintenance → Sync settings across environments** on each participating environment. Sync starts off. A client connected to both environments needs permission to change settings on both. An offline environment catches up when it reconnects.
+
+Select environments by name to keep their values local, even when you select every machine or choose a built-in default. Choose **All environments** to change the shared preference. Local overrides stay in place on that machine. If you turn sync off, change a shared preference, and turn sync back on, the changed value stays local. Choose **Use synced value** to follow the shared preference again. On mobile, find this action under the environment’s name in **Settings → Maintenance**. Device preferences, model selections, project overrides, provider configurations, and credentials stay local.
+
 ## Pin and archive projects
 
 - **Pin**: Pinned projects sort first in project pickers, the command palette, the sidebar filter, and mobile (`mod+shift+p` on a highlighted row, or **Settings → Projects**).
@@ -37,6 +43,8 @@ Configure worktrees in **Settings → Worktrees** (environment default or projec
 - **Fast worktree checkout (beta)**: Enable **Settings → Labs → Fast worktree checkout** to start new threads sooner. On Windows and Linux, the worktree is prepared while you type the first message, and deleted after five minutes if you don’t send. On a Mac (Git 2.42+), new worktrees are cloned via APFS copy-on-write from a local cache, except for cross-drive paths, sparse checkouts, or Git LFS/filter repos.
 
 ### Storage cleanup
+
+Cleanup and retention rules stay on each machine, even when preference sync is on. To change a rule on several machines at once, select **All environments** and edit the rule. Offline machines keep their existing rules when they reconnect.
 
 Enable automatic cleanup in **Settings → Worktrees → Cleanup** (off by default; runs on startup, on change, and hourly). Projects can set **Automatic worktree cleanup** to **Inherit**, **Off**, or **Custom**.
 

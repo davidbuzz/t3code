@@ -28237,5 +28237,18 @@
     ],
     " min"
   ],
-  "3e6e15365d2ec3c5": "Progression de la commande"
+  "3e6e15365d2ec3c5": "Progression de la commande",
+  "058f044a70a45eab": "Synchroniser les paramètres entre les environnements",
+  "3e1f45d12a0e5d7d": "Mots personnalisés",
+  "1836d0c21e4872ae": "Invitation à mettre une étoile sur GitHub",
+  "d5110e041bd41b25": "Options de report",
+  "246bf7f767dc9ad4": "Étiquettes de fils masquées",
+  "4bd42943d1cba8dc": "Masquer les fils étiquetés",
+  "388f38e8ab00ab3f": "Garder les fils avec une PR",
+  "80689a0dc7d82e6c": "Instructions pour le titre des fils",
+  "832b284d4c15ebee": "Guides de revue (bêta)",
+  "4d26c41ab19b17bb": "Instructions des guides de revue",
+  "28245cf117e2dba3": "Méthode de fusion par défaut",
+  "41a7cffd3fdffd1b": "Partager les préférences avec les autres environnements connectés où la synchronisation est activée.",
+  "acecf6bd8fd05eb4": "Utiliser la valeur synchronisée"
 }

@@ -40,7 +40,7 @@ import { targetsLackingModel } from "./useScopedModelAvailability";
 
 const readSettings = (environmentId: EnvironmentId) =>
   readEnvironment(environmentId)?.serverConfig?.settings ?? null;
-const writeScopedSettings = createScopedSettingsWriter(readSettings);
+const writeScopedSettings = createScopedSettingsWriter(readEnvironment);
 
 export function useScopedSettings<T = UnifiedSettings>(
   selector?: (settings: UnifiedSettings) => T,
@@ -122,6 +122,7 @@ function useRunScopedPlan() {
         return result;
       },
       persistClientSettingsPatch,
+      settle,
     ).then(({ failedEnvironments, savedEnvironments, savedEnvironmentCount }) => {
       if (failedEnvironments.length === 0) return;
       onFailed?.();
@@ -150,7 +151,7 @@ function useRunScopedPlan() {
 
 export function useUpdateScopedSettings() {
   const m = useMessages();
-  const { scope, environments, deviceOnly, targets, target } = useSettingsScope();
+  const { scope, environments, deviceOnly, targets, target, singleEnvironment } = useSettingsScope();
   const run = useRunScopedPlan();
   /**
    * `onFailed` runs when any target rejects or drops the patch, so a draft can fall back. `source`
@@ -183,8 +184,38 @@ export function useUpdateScopedSettings() {
           );
     run(
       environments,
-      (current) => planScopedSettingsPatch(receivingScope, current, patch, { deviceOnly }, m),
+      (current) =>
+        planScopedSettingsPatch(
+          receivingScope,
+          current,
+          patch,
+          {
+            deviceOnly,
+            singleEnvironment,
+          },
+          m,
+        ),
       options?.onFailed,
+    );
+  };
+}
+
+export function useSetSettingsSyncLocalOverride() {
+  const m = useMessages();
+  const context = useOptionalSettingsScope();
+  const run = useRunScopedPlan();
+  return (
+    environmentIds: readonly EnvironmentId[],
+    keys: readonly (keyof ServerSettings)[],
+    keepLocal: boolean,
+  ) => {
+    if (!context) return;
+    const patch = {
+      settingsSyncLocalOverrides: Object.fromEntries(keys.map((key) => [key, keepLocal])),
+    };
+    run(
+      context.environments.filter((env) => environmentIds.includes(env.environmentId)),
+      (current) => planScopedSettingsPatch(context.scope, current, patch, undefined, m),
     );
   };
 }

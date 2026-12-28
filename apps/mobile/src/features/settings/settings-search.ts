@@ -1,4 +1,5 @@
 import { languageSearchTerms } from "@t3tools/client-runtime/locales";
+import { SETTINGS_SYNC_TITLE } from "@t3tools/client-runtime/state/shared-settings";
 import { foldSearchQuery, rankSearchItems, scoreSearchTerms } from "@t3tools/shared/paletteSearch";
 import { mSource, msg, type Msg } from "gt-react-native";
 
@@ -283,6 +284,7 @@ const SETTINGS_SEARCH_TERMS = {
   SettingsEnvironmentMaintenance: [
     msg({ context: "settings search keyword" })`updates`,
     msg({ context: "settings search keyword" })`provider updates`,
+    SETTINGS_SYNC_TITLE,
     msg({ context: "settings search keyword" })`restart`,
     msg({ context: "settings search keyword" })`manage environments`,
   ],

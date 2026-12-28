@@ -1,4 +1,4 @@
-import { ProjectId } from "@t3tools/contracts/baseSchemas";
+import { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
 import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import { DEFAULT_SERVER_SETTINGS, type ServerSettingsPatch } from "@t3tools/contracts/settings";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
@@ -16,6 +16,7 @@ const { Children, mocks } = vi.hoisted(() => ({
     targets: [] as ReturnType<typeof environment>[],
     readOnly: new Set<string>(),
     projectSelected: false,
+    selectedIds: null as Set<string> | null,
   },
 }));
 
@@ -54,7 +55,7 @@ vi.mock("./components/SourceControlProvidersSection", () => ({
 vi.mock("react-native-safe-area-context", () => ({ useSafeAreaInsets: () => ({ bottom: 0 }) }));
 vi.mock("@react-navigation/native", () => ({ useNavigation: () => ({}) }));
 vi.mock("../../state/session", () => ({
-  readEnvironmentScope: () => true,
+  readEnvironmentScope: (id: string) => !mocks.readOnly.has(id),
   useEnvironmentsWithScope: () =>
     new Set(
       mocks.targets
@@ -123,7 +124,23 @@ vi.mock("./components/SettingsSwitchRow", () => ({
     </button>
   ),
 }));
-vi.mock("./components/SettingsRow", () => ({ SettingsRow: () => null }));
+vi.mock("./components/SettingsRow", () => ({
+  SettingsRow: ({
+    label,
+    value,
+    disabled,
+    onPress,
+  }: {
+    label: string;
+    value?: string;
+    disabled?: boolean;
+    onPress?: () => void;
+  }) => (
+    <button disabled={disabled} onClick={onPress}>
+      {label} {value}
+    </button>
+  ),
+}));
 vi.mock("./components/BranchNamingSettings", () => ({
   BranchNamingSettings: (props: { onChange: (patch: ServerSettingsPatch) => void }) => {
     mocks.branchNaming.onChange = props.onChange;
@@ -133,6 +150,7 @@ vi.mock("./components/BranchNamingSettings", () => ({
 vi.mock("./settings-environment-filter", () => ({
   useSettingsEnvironmentFilter: () => ({
     selectedTargets: mocks.targets,
+    selectedIds: mocks.selectedIds,
     projectGroups: [
       {
         key: "project",
@@ -149,6 +167,7 @@ vi.mock("./settings-environment-filter", () => ({
 }));
 
 import {
+  SettingsEnvironmentMaintenanceRouteScreen,
   SettingsThreadsRouteScreen,
   SettingsWorktreesRouteScreen,
 } from "./SettingsServerControlsRouteScreen";
@@ -165,7 +184,11 @@ function environment(environmentId: string, label: string) {
         sidebarAutoSettleOnMerge: false,
       },
       environment: {
-        capabilities: { projectSettingsOverrides: true, threadAutoSettlement: true },
+        capabilities: {
+          projectSettingsOverrides: true,
+          threadAutoSettlement: true,
+          settingsSync: false,
+        },
       },
     },
   };
@@ -180,6 +203,7 @@ beforeEach(() => {
   root = createRoot(container);
   mocks.targets = [environment("local", "Local")];
   mocks.projectSelected = false;
+  mocks.selectedIds = null;
   mocks.readOnly = new Set();
   mocks.alert.mockReset();
   mocks.updateSettings.mockReset();
@@ -191,6 +215,68 @@ afterEach(() => {
 });
 
 describe("SettingsServerControlsRouteScreen", () => {
+  it("keeps named edits local even when every connected environment was selected", async () => {
+    const studio = environment("studio", "Studio");
+    studio.serverConfig.environment.capabilities.settingsSync = true;
+    mocks.targets = [studio, environment("old", "Old")];
+    mocks.selectedIds = new Set(["studio", "old"]);
+    act(() => root.render(<SettingsWorktreesRouteScreen />));
+    await act(async () => mocks.branchNaming.onChange({ branchNamePrefix: "dev/" }));
+    expect(mocks.updateSettings).toHaveBeenCalledWith({
+      environmentId: "studio",
+      input: {
+        patch: { branchNamePrefix: "dev/", settingsSyncLocalOverrides: { branchNamePrefix: true } },
+      },
+    });
+    expect(mocks.updateSettings).toHaveBeenCalledWith({
+      environmentId: "old",
+      input: { patch: { branchNamePrefix: "dev/" } },
+    });
+  });
+
+  it("opts in and rejoins one machine from Maintenance without writing to a guest or legacy server", async () => {
+    const id = EnvironmentId.make("studio");
+    const studio = environment(id, "Studio");
+    const guest = environment("guest", "Guest");
+    studio.serverConfig.environment.capabilities.settingsSync = true;
+    guest.serverConfig.environment.capabilities.settingsSync = true;
+    mocks.targets = [studio, guest, environment("old", "Old")];
+    mocks.readOnly.add("guest");
+    const buttons = (label: string) =>
+      [...container.querySelectorAll("button")].filter((button) => button.textContent === label);
+    act(() => root.render(<SettingsEnvironmentMaintenanceRouteScreen />));
+    const toggles = [...container.querySelectorAll<HTMLButtonElement>('[role="switch"]')].filter(
+      (button) => ["Studio", "Guest", "Old"].includes(button.textContent ?? ""),
+    );
+    expect(toggles).toHaveLength(2);
+    expect(toggles[1]?.disabled).toBe(true);
+    await act(async () => toggles[0]!.click());
+    expect(mocks.updateSettings).toHaveBeenCalledExactlyOnceWith({
+      environmentId: id,
+      input: { patch: { syncSettingsEnabled: true } },
+    });
+    const synced = environment(id, "Studio");
+    synced.serverConfig.environment.capabilities.settingsSync = true;
+    synced.serverConfig.settings.syncSettingsEnabled = true;
+    synced.serverConfig.settings.settingsSyncLocal = { overrides: ["defaultAutoPull"] };
+    mocks.targets = [synced, guest, environment("old", "Old")];
+    act(() => root.render(<SettingsEnvironmentMaintenanceRouteScreen key="enabled" />));
+    expect(container.textContent).toContain("Use synced value");
+    const rejoin = buttons("Automatically pull Use synced value · Studio")[0]!;
+    mocks.readOnly.add(id);
+    await act(async () => rejoin.click());
+    expect(mocks.updateSettings).toHaveBeenCalledOnce();
+    mocks.readOnly.delete(id);
+    await act(async () => rejoin.click());
+    expect(mocks.updateSettings).toHaveBeenLastCalledWith({
+      environmentId: id,
+      input: { patch: { settingsSyncLocalOverrides: { defaultAutoPull: false } } },
+    });
+    mocks.projectSelected = true;
+    act(() => root.render(<SettingsEnvironmentMaintenanceRouteScreen key="project" />));
+    expect(buttons("Studio")).toHaveLength(0);
+  });
+
   it("sends a draft saved during a pending write once that write settles", async () => {
     const pending = Promise.withResolvers<AsyncResult.Success<void>>();
     mocks.updateSettings.mockReturnValueOnce(pending.promise);

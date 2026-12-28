@@ -12,6 +12,7 @@ import {
   ServerSettings,
   ServerSettingsPatch,
 } from "@t3tools/contracts/settings";
+import { isSyncedServerSettingKey, SYNCED_SERVER_SETTING_KEYS } from "@t3tools/contracts/settingsSync";
 import * as Schema from "effect/Schema";
 import * as Tool from "effect/ai/Tool";
 import * as Toolkit from "effect/ai/Toolkit";
@@ -67,10 +68,20 @@ const Machine = Schema.Struct({
   memoryTotalGb: Schema.Number,
   diskFreeGb: Schema.NullOr(Schema.Number),
 });
+const SyncedKeys = Schema.Array(
+  Schema.String.pipe(
+    Schema.refine(isSyncedServerSettingKey, { message: "Expected a synced preference name." }),
+  ),
+);
+const settingsSync = Schema.optionalKey(
+  Schema.Struct({
+    enabled: Schema.Boolean,
+    localOverrides: SyncedKeys,
+  }),
+);
 const EnvironmentReadTool = Tool.make("t3_environment_read", {
   ...shared,
-  description:
-    "Read this server's identity, preferences and current machine load. To pick the least loaded machine, read each linked environment and compare `machine`. Providers and models: `orchestrator_capabilities`.",
+  description: "Host identity, preferences, settingsSync and load.",
   parameters: Schema.Struct({ environmentId: OrchestratorMcpEnvironmentTarget }),
   success: Schema.Struct({
     environmentId: ExecutionEnvironmentDescriptor.fields.environmentId,
@@ -78,6 +89,7 @@ const EnvironmentReadTool = Tool.make("t3_environment_read", {
     serverVersion: Schema.String,
     platform: ExecutionEnvironmentDescriptor.fields.platform,
     preferences: Schema.Struct(PreferenceFields),
+    settingsSync,
     /** Absent from older servers. */
     machine: Schema.optionalKey(Machine),
   }),
@@ -87,17 +99,24 @@ const EnvironmentReadTool = Tool.make("t3_environment_read", {
 const EnvironmentPreferencesTool = Tool.make("t3_environment_preferences_update", {
   ...shared,
   description:
-    "Update environment preferences. Live full-access or default caller only. Omitted fields stay; `''` clears.",
+    "Full access. Local edits. Set syncSettingsEnabled alone. rejoinKeys clears local pins. '' clears environmentName or customInstructions.",
   parameters: Schema.Struct({
     environmentId: OrchestratorMcpEnvironmentTarget,
     environmentName: ServerSettingsPatch.fields.environmentName,
+    syncSettingsEnabled: ServerSettingsPatch.fields.syncSettingsEnabled,
+    rejoinKeys: Schema.optionalKey(
+      SyncedKeys.check(
+        Schema.isMinLength(1),
+        Schema.isMaxLength(SYNCED_SERVER_SETTING_KEYS.length),
+      ),
+    ),
     defaultThreadEnvMode: ServerSettingsPatch.fields.defaultThreadEnvMode,
     newWorktreesStartFromOrigin: ServerSettingsPatch.fields.newWorktreesStartFromOrigin,
     enableProviderUpdateChecks: ServerSettingsPatch.fields.enableProviderUpdateChecks,
     backgroundActivity: Schema.optionalKey(Schema.Struct({ profile: BackgroundActivityProfile })),
     sourceControlWritingStyle: ServerSettingsPatch.fields.sourceControlWritingStyle,
   }),
-  success: Schema.Struct(PreferenceFields),
+  success: Schema.Struct({ ...PreferenceFields, settingsSync }),
 }).annotate(Tool.Destructive, true);
 // A secret is never a plain value: settings.json holds plain values as written.
 const McpValueRead = Schema.Union([Schema.String, Schema.Struct({ stored: Schema.Boolean })]);

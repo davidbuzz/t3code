@@ -28387,5 +28387,18 @@
     ],
     " min"
   ],
-  "3e6e15365d2ec3c5": "Progreso del comando"
+  "3e6e15365d2ec3c5": "Progreso del comando",
+  "058f044a70a45eab": "Sincronizar ajustes entre entornos",
+  "3e1f45d12a0e5d7d": "Palabras personalizadas",
+  "1836d0c21e4872ae": "Solicitud de estrella en GitHub",
+  "d5110e041bd41b25": "Opciones de posponer",
+  "246bf7f767dc9ad4": "Etiquetas de hilos ocultas",
+  "4bd42943d1cba8dc": "Ocultar hilos etiquetados",
+  "388f38e8ab00ab3f": "Mantener los hilos con PR",
+  "80689a0dc7d82e6c": "Instrucciones para los títulos de hilos",
+  "832b284d4c15ebee": "Guías de revisión (beta)",
+  "4d26c41ab19b17bb": "Instrucciones de la guía de revisión",
+  "28245cf117e2dba3": "Método de merge predeterminado",
+  "41a7cffd3fdffd1b": "Comparte preferencias con otros entornos conectados que tengan la sincronización activada.",
+  "acecf6bd8fd05eb4": "Usar valor sincronizado"
 }

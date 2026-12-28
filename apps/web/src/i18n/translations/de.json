@@ -43359,5 +43359,30 @@
         ]
       }
     ]
-  ]
+  ],
+  "41a7cffd3fdffd1b": "Einstellungen mit anderen verbundenen Umgebungen teilen, in denen die Synchronisierung aktiviert ist.",
+  "1836d0c21e4872ae": "Bitte um einen GitHub-Stern",
+  "113b1ebbf6d4e2c6": "Tage bis zum automatischen Erledigen",
+  "4c230887ccd89cfa": "Synchronisiert",
+  "ad1357e61e46ff14": "Synchronisierten Wert verwenden",
+  "85fd043e9dff6728": "Auf diesem Rechner anders behalten",
+  "246bf7f767dc9ad4": "Ausgeblendete Thread-Tags",
+  "4bd42943d1cba8dc": "Threads mit Tags ausblenden",
+  "c215cdcdd8d10f69": "Nach Neustart fortsetzen",
+  "3e1f45d12a0e5d7d": "Eigene Wörter",
+  "10eca774ed0bf729": "Synchronisiere Benutzereinstellungen wie Schlummer-Voreinstellungen, Labs-Schalter und Thread-Verhalten zwischen deinen verbundenen Umgebungen. Deaktiviere diese Option, um diesen Rechner von der Synchronisierung zu isolieren.",
+  "8a19b0a024c7d39f": "Einstellungssynchronisierung auf Standard zurücksetzen",
+  "058f044a70a45eab": "Einstellungen über Umgebungen synchronisieren",
+  "bf0152828206a500": [
+    "Synchronisierten Wert für ",
+    [
+      "title"
+    ],
+    " verwenden"
+  ],
+  "acecf6bd8fd05eb4": "Synchronisierten Wert verwenden",
+  "af5e17e32903a3f0": "Auf diesem Rechner anders behalten",
+  "22a512cb6c910fed": "Auf ausgewählten Umgebungen abweichend gehalten",
+  "11fc845fa09bd155": "Über Umgebungen synchronisiert",
+  "7f06c0a0c2079e83": "flotte synchronisieren einstellungen replizieren abmelden isolieren computer"
 }

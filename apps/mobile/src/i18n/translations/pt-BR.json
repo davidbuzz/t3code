@@ -28357,5 +28357,18 @@
     ],
     " min"
   ],
-  "3e6e15365d2ec3c5": "Progresso do comando"
+  "3e6e15365d2ec3c5": "Progresso do comando",
+  "058f044a70a45eab": "Sincronizar configurações entre ambientes",
+  "3e1f45d12a0e5d7d": "Palavras personalizadas",
+  "1836d0c21e4872ae": "Pedido de estrela no GitHub",
+  "d5110e041bd41b25": "Opções de adiamento",
+  "246bf7f767dc9ad4": "Tags de conversas ocultas",
+  "4bd42943d1cba8dc": "Ocultar conversas com tags",
+  "388f38e8ab00ab3f": "Manter threads com PR",
+  "80689a0dc7d82e6c": "Instruções para o título das threads",
+  "832b284d4c15ebee": "Guias de revisão (beta)",
+  "4d26c41ab19b17bb": "Instruções do guia de revisão",
+  "28245cf117e2dba3": "Método de merge padrão",
+  "41a7cffd3fdffd1b": "Compartilhe preferências com outros ambientes conectados que tenham a sincronização ativada.",
+  "acecf6bd8fd05eb4": "Usar valor sincronizado"
 }

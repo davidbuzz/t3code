@@ -1065,6 +1065,13 @@ const SETTINGS_ROWS = [
     scope: "environment-defaults",
   },
   {
+    id: "sync-settings-across-environments",
+    title: msg("Sync settings across environments"),
+    to: "/settings/maintenance",
+    scope: "environment-defaults",
+    searchTerms: [msg("fleet sync replicate preferences opt out isolate machine")],
+  },
+  {
     id: "continue-threads-after-server-update",
     title: msg("Continue threads after restarts"),
     to: "/settings/maintenance",
