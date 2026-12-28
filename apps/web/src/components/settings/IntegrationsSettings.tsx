@@ -4,6 +4,7 @@ import { DeviceToolVersions } from "../device/DeviceToolVersions";
 import { useScopedSettings, useUpdateScopedSettings } from "./useScopedSettings";
 import { ScopedSwitch } from "./ScopedSwitch";
 import { DeviceSourcesSettings } from "./DeviceSourcesSettings";
+import { ExternalBrowserSettings } from "./ExternalBrowserSettings";
 import { AuthSettingsWriteScope } from "@t3tools/contracts/auth";
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import {
@@ -1701,6 +1702,9 @@ export function BrowserSettingsPanel() {
     <SettingsPageContainer>
       <SettingsSection id="browser-agent-access" title={gt`Agent access`}>
         <AgentBrowserAccessSetting />
+      </SettingsSection>
+      <SettingsSection {...subsection("browser-external")}>
+        <ExternalBrowserSettings />
       </SettingsSection>
       <SettingsSection {...subsection("browser")}>
         <SettingsUnavailableGroup message={desktopOnlyMessage}>

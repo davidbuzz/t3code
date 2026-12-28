@@ -1405,6 +1405,22 @@ const SETTINGS_ROWS = [
     ],
   },
   {
+    id: "prefer-external-browser",
+    title: msg("Prefer your own browser"),
+    to: "/settings/browser",
+    scope: "environment",
+    searchTerms: [msg("external chrome firefox safari extension agent tabs default preview")],
+  },
+  {
+    id: "external-browser-connect",
+    title: msg("Connect your browser"),
+    to: "/settings/browser",
+    searchTerms: [
+      msg("external chrome chromium edge brave arc firefox zen safari extension install pair"),
+      msg("pairing link connected browsers revoke"),
+    ],
+  },
+  {
     id: "device-sources",
     title: msg("Device sources"),
     to: "/settings/devices",
@@ -1900,6 +1916,10 @@ const SETTINGS_SUBSECTIONS = {
     rows: ["background-activity", "keep-awake-while-agents-work", "git-fetch-interval"],
   },
   "diagnostics-section": { title: msg("Diagnostics"), rows: ["agent-feedback", "diagnostics"] },
+  "browser-external": {
+    title: msg("Your browser"),
+    rows: ["prefer-external-browser", "external-browser-connect"],
+  },
   browser: {
     title: msg("Browsing"),
     rows: [
